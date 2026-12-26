@@ -46,6 +46,7 @@ class FakeLine:
         self.refuse = None  # a close code sent right after the hello
         self.silent = False  # stop answering anything (a cut network: nothing arrives, nothing closes)
         self.full = False  # and take nothing any more ("photos": only no photo)
+        self.together = False  # its welcome and an answer to a ping arrive in one piece
         self.limits = {"photoMinMs": 0}  # what the welcome says
         self.photo_answer = None  # photo frame -> an `err` reason to answer with, or None
         self.talk = None  # push to talk: what the welcome says of it (a dict) for a device whose hello asks
@@ -195,7 +196,7 @@ class FakeLine:
                     continue
                 self.send({"t": "welcome", "v": 1, "device": "ab" * 16, "name": message["name"], "limits": dict(self.limits),
                            **({"talk": self.talk} if self.talk and message.get("talk") else {}),
-                           **({"live": self.live} if self.live and message.get("live") else {})})
+                           **({"live": self.live} if self.live and message.get("live") else {})}, more=["pong"] if self.together else [])
 
     @staticmethod
     def _opened(conn, headers, more=""):
@@ -262,16 +263,19 @@ class FakeLine:
         del buffer[:at + 4 + size]
         return opcode, payload
 
-    def send_raw(self, conn, text, opcode=0x1):
+    @staticmethod
+    def _framed(text, opcode=0x1):
         data = text.encode() if isinstance(text, str) else text
-        header = bytes([0x80 | opcode]) + (bytes([len(data)]) if len(data) < 126 else bytes([126]) + struct.pack(">H", len(data)))
+        return bytes([0x80 | opcode]) + (bytes([len(data)]) if len(data) < 126 else bytes([126]) + struct.pack(">H", len(data))) + data
+
+    def send_raw(self, conn, text, opcode=0x1, more=()):
         try:
-            conn.sendall(header + data)
+            conn.sendall(self._framed(text, opcode) + b"".join(self._framed(one) for one in more))
         except OSError:
             pass
 
-    def send(self, message):
-        self.send_raw(self.conn, json.dumps(message))
+    def send(self, message, more=()):
+        self.send_raw(self.conn, json.dumps(message), more=more)
 
     def close(self, conn, code):
         self.send_raw(conn, struct.pack(">H", code) + b"refused", opcode=0x8)
@@ -545,7 +549,6 @@ class DeviceTest(unittest.TestCase):
             time.sleep(0.01)
         self.assertEqual([why for why, _ in self.stops], ["line_lost"])
         self.assertLessEqual(self.stops[0][1] - cut, 2.05)
-        self.assertIn("a photo of 488 KB didn't leave in time: a smaller one leaves faster", self.said)
 
     def test_a_queued_photo_that_never_gets_through_is_given_up(self):
         def small(*args, **more):  # it keeps little of what waits to leave
@@ -553,16 +556,33 @@ class DeviceTest(unittest.TestCase):
             ws.sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 8_192)
             return ws
 
-        self.line.full, told = "photos", []
+        self.line.full, self.line.together, told = "photos", True, []
         with mock.patch("chrysty.device.WebSocket", small), mock.patch("chrysty.device.PATIENCE_PHOTO", 0.3):
+            self.device.queue_photo(b"\xff\xd8\xff" + bytes(500_000), on_sent=lambda ok, why: told.append((ok, why)))
             self.device.start()
             self.welcome()
-            self.device.queue_photo(b"\xff\xd8\xff" + bytes(500_000), on_sent=lambda ok, why: told.append((ok, why)))
+            time.sleep(0.15)  # it is leaving
+            self.device.event("stuck", where="hallway")
             deadline = time.monotonic() + 15
             while not told and time.monotonic() < deadline:
                 time.sleep(0.01)
         self.assertEqual((told, self.line.connections), ([(False, "too_slow")], 3))
+        self.assertEqual(self.said.count("a photo of 488 KB didn't leave in time: a smaller one leaves faster"), 3)
         self.assertEqual(self.device.photos_waiting(), 0)
+        self.assertEqual(self.line.next("e")["n"], "stuck")  # told meanwhile: the next line had it
+
+    def test_your_own_code_never_waits_for_a_photo_that_leaves(self):
+        self.device.start()
+        self.welcome()
+        self.device.photo(_png(32, 24, [220, 30, 30]))
+        self.line.next("photo")
+        self.device.photo(self.a_photo_that_cant_leave())
+        time.sleep(0.4)
+        began = time.monotonic()
+        self.device.event("stuck", where="hallway")
+        self.device.reading("battery", 80)
+        self.device.moving()
+        self.assertLess(time.monotonic() - began, 0.4)
 
     def test_what_begins_to_move_while_a_photo_leaves_can_be_stopped_a_second_later(self):
         self.device.start()

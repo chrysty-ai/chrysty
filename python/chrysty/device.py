@@ -491,6 +491,7 @@ class Device:
         self._stopped_ids = set()
         self._moving = False
         self._sent_moving = None
+        self._sends = threading.Lock()  # one thread at a time sends what waits
         self._ws = None
         self._welcomed = False
         self._limits = dict(p.DEFAULT_LIMITS)
@@ -794,13 +795,11 @@ class Device:
         self._kick()
 
     def _kick(self):
-        """Sends what waits now, from the caller's thread, rather than at the line thread's next look (up to 50 ms). Not
-        from the line thread itself (a queued photo's on_sent): it is in the middle of sending."""
-        if threading.current_thread() is getattr(self, "_line_thread", None):
-            return
+        """Sends what waits now, from the caller's thread, rather than at the line thread's next look (up to 50 ms). The
+        maker's own loop never waits for a slow connection: then, and for a photo, it is left to the line thread."""
         ws = self._ws
-        if ws is not None and self._welcomed:
-            self._send_out(ws, self._armed())
+        if ws is not None and self._welcomed and ws.takes():
+            self._send_out(ws, self._armed(), photos=False)
 
     # ── Running ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -811,7 +810,6 @@ class Device:
             thread = threading.Thread(target=target, name=f"chrysty-{target.__name__}", daemon=True)
             thread.start()
             self._threads.append(thread)
-        self._line_thread = self._threads[0]
         return self
 
     def run(self):
@@ -1332,9 +1330,18 @@ class Device:
         self._tokens_at = now
         return int(self._tokens)
 
-    def _send_out(self, ws, armed):
+    def _send_out(self, ws, armed, photos=True):
         """Readings (newest only), events, a photo (queue_photo's first, in order, then the newest live one), and the
-        moving flag: whatever waits, within the line's limit."""
+        moving flag: whatever waits, within the line's limit. A line that is gone takes nothing: what waits goes on the next
+        one, while the last words of this one are still read."""
+        if ws.closed or not self._sends.acquire(blocking=False):
+            return
+        try:
+            self._send_what_waits(ws, armed, photos)
+        finally:
+            self._sends.release()
+
+    def _send_what_waits(self, ws, armed, photos):
         budget = self._budget()
         if budget < 1:
             return
@@ -1349,7 +1356,7 @@ class Device:
             while self._settling and now - self._settling[0][1] >= _SETTLE:
                 settled.append(self._settling.pop(0)[0])
             photo, kept = None, False
-            if now - self._photo_sent_at >= self._limits["photoMinMs"] / 1000 * _PHOTO_MARGIN:
+            if photos and now - self._photo_sent_at >= self._limits["photoMinMs"] / 1000 * _PHOTO_MARGIN:
                 if self._kept:
                     photo, kept = self._kept.popleft(), True
                     self._settling.append((photo, now))
@@ -1364,33 +1371,40 @@ class Device:
             with self._wake:
                 talk = self._next_talk()
         self._tokens -= (1 if readings else 0) + len(events) + (1 if photo else 0) + (1 if armed != self._sent_moving else 0) + (1 if talk else 0)
+        leaves = None  # the photo, while it does
         try:
             if armed != self._sent_moving:
                 self._sent_moving = armed
                 ws.send_text(json.dumps({"t": "moving", "on": armed}))
             if readings:
                 ws.send_text(json.dumps({"t": "r", "r": readings}))
-            for event in events:
-                ws.send_text(json.dumps(event))
+            while events:
+                ws.send_text(json.dumps(events[0]))
+                events.pop(0)
             if photo:
-                photo.tries += 1
+                photo.tries, leaves = photo.tries + 1, photo
                 ws.send_binary(photo.frame(), lambda: self._patience(PATIENCE_PHOTO))
+                leaves = None
             if isinstance(talk, dict):
                 ws.send_text(json.dumps(talk))
             elif talk:
                 ws.send_binary(p.talk_frame(talk))
         except (OSError, Closed) as error:
-            if isinstance(error.__cause__, socket.timeout) and photo and photo.tries:
+            if leaves and isinstance(error.__cause__, socket.timeout):
                 self._log(f"a photo of {len(photo.data) // 1024} KB didn't leave in time: a smaller one leaves faster")
             given_up = kept and photo.tries >= _TRIES
-            with self._wake:
+            with self._wake:  # what the line didn't get goes first again
                 for name, value in readings.items():
                     self._unsent.setdefault(name, value)
-                if kept:  # never sent: it goes first again, but not for ever
+                if events and not self.unclaimed:
+                    self._events = collections.deque([*events, *self._events], self._events.maxlen)
+                if kept:  # but not for ever
                     self._settling = [entry for entry in self._settling if entry[0] is not photo]
                     if not given_up:
                         self._kept.appendleft(photo)
                     self._wake.notify_all()
+                elif photo and not photo.tries and not self._photo_out:
+                    self._photo_out = photo
             if given_up:
                 self._heard(photo, False, "too_slow")
         for item in settled:

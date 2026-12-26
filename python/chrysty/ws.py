@@ -189,6 +189,13 @@ class WebSocket:
     def send_binary(self, data, patience=None):
         self._send(OP_BINARY, bytes(data), patience)
 
+    def takes(self):
+        """Whether something small leaves now, without waiting."""
+        try:
+            return not self.closed and not self.lock.locked() and bool(select.select([], [self.sock], [], 0)[1])
+        except (OSError, ValueError):  # it was closed meanwhile
+            return False
+
     def close(self, code=1000, reason=""):
         if self.closed:
             return
