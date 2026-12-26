@@ -64,8 +64,8 @@ jobs:
       - run: cmake --build build
       - run: npm install
         working-directory: typescript
-      # One that hangs is a failed test with a name, and no job that waits until its time is over.
-      - run: node --experimental-strip-types --test --test-timeout=300000 test/c.test.ts test/sketches.test.ts test/face.test.ts
+      # One after the other: a compiler at work disturbs the tests of time. And one that hangs is a failed test with a name.
+      - run: node --experimental-strip-types --test --test-concurrency=1 --test-timeout=300000 test/c.test.ts test/sketches.test.ts test/face.test.ts
         env:
           CHRYSTY_ROBOT: build/bin/robot
 

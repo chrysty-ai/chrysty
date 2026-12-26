@@ -653,6 +653,7 @@ struct Chrysty {
   char *trouble, *typed, mark[21];
   int with_next, shown;  // shown: 1, its code; 2, that somebody has it
   int interruptible, wait, keys;  // keys: somebody sits at the terminal, and Enter is its button
+  uint64_t stop_by;  // while the line is open and it moves: when its two seconds without news are over
   double tokens;
   uint64_t tokens_at;
 };
@@ -1860,8 +1861,9 @@ static void wire_close(struct wire *wire) {
   wire->at = NOBODY;
   wire->seal = NULL;
 }
-// All of it, by `until`. 0: then the connection is of no use any more.
-static int send_all(Chrysty *p, struct wire *wire, const char *data, size_t length, uint64_t until) {
+// All of it, by `until`. 0: then the connection is of no use any more. Nothing is heard meanwhile: so once something
+// moves, what goes to the line has a second at most, and never goes past its two seconds without news.
+static int send_all(Chrysty *p, struct wire *wire, const char *data, size_t length, uint64_t *until) {
 #if defined(MSG_NOSIGNAL)
   const int how = MSG_NOSIGNAL;
 #else
@@ -1877,7 +1879,17 @@ static int send_all(Chrysty *p, struct wire *wire, const char *data, size_t leng
       if (!wire->seal && sent <= 0) sent = would_wait() ? 0 : -1;
       if (sent > 0) data += sent, length -= (size_t)sent;
     }
-    if (sent < 0 || (!sent && !ready_soon(p, wire->at, 1, until))) return 0;
+    if (sent < 0) return 0;
+    if (wire == &p->line_ws.wire && armed(p)) {
+      const uint64_t soon = now_ms() + 1000;
+      if (*until > soon) *until = soon;
+      if (*until > p->stop_by) *until = p->stop_by;
+    }
+    if ((length || !sent) && now_ms() >= *until) return 0;
+    if (!sent && !ready(wire->at, 1, 20)) {
+      if (leaving(p)) return 0;
+      watch(p);
+    }
   }
 }
 
@@ -1989,7 +2001,7 @@ static int ask(Chrysty *p, const char *line, const char *path, const char *key, 
   if (key) put_header(&request, "Authorization", "Bearer ", key, "");
   put(&request, "Connection: close\r\n\r\n");
   put_bytes(&request, question->data, question->length);
-  if (send_all(p, &wire, request.data, request.length, until)) read_answer(p, &wire, &answer, 0, until);
+  if (send_all(p, &wire, request.data, request.length, &until)) read_answer(p, &wire, &answer, 0, until);
   wire_close(&wire);
   status = status_of(&answer);
   at = status ? strstr(answer.data, "\r\n\r\n") : NULL;
@@ -2532,7 +2544,7 @@ int chrysty_reset(Chrysty *p) {
 // --- The WebSocket ---
 
 static int send_frame(Chrysty *p, struct ws *ws, int kind, const char *data, size_t length, int patience) {
-  const uint64_t until = now_ms() + (uint64_t)patience;
+  uint64_t until = now_ms() + (uint64_t)patience;
   unsigned char mask[4];
   char piece[PIECE + 14];
   size_t size = 2, at = 0, i;
@@ -2548,13 +2560,13 @@ static int send_frame(Chrysty *p, struct ws *ws, int kind, const char *data, siz
   size += 4;
   do {
     for (; size < sizeof piece && at < length; size++, at++) piece[size] = (char)(data[at] ^ mask[at % 4]);
-    if (!send_all(p, &ws->wire, piece, size, until)) return 0;
+    if (!send_all(p, &ws->wire, piece, size, &until)) return 0;
     size = 0;
   } while (at < length);
   return 1;
 }
-// To the line. While something moves, it is told what stops it in a second, or it is given up.
-static int send_line(Chrysty *p, int kind, const char *data, size_t length) { return send_frame(p, &p->line_ws, kind, data, length, armed(p) ? 1000 : kind == 2 ? PHOTO_MS : 2500); }
+// To the line.
+static int send_line(Chrysty *p, int kind, const char *data, size_t length) { return send_frame(p, &p->line_ws, kind, data, length, kind == 2 ? PHOTO_MS : 2500); }
 static int send_words(Chrysty *p, const char *words) { return send_line(p, 1, words, strlen(words)); }
 
 // Opens one: 101 when it is open, else what the other side answered (0: nobody there, `why_not` in its wire).
@@ -2578,7 +2590,7 @@ static int open_ws(Chrysty *p, struct ws *ws, const char *address, const char *p
   if (key) put_header(&request, "Authorization", "Bearer ", key, "");
   put_header(&request, "User-Agent", "chrysty-", p->language, "/" CHRYSTY_VERSION);
   put(&request, "\r\n");
-  if (send_all(p, &ws->wire, request.data, request.length, until)) read_answer(p, &ws->wire, &answer, 1, until);
+  if (send_all(p, &ws->wire, request.data, request.length, &until)) read_answer(p, &ws->wire, &answer, 1, until);
   status = status_of(&answer);
   snprintf(check, sizeof check, "%s258EAFA5-E914-47DA-95CA-C5AB0DC85B11", own);
   sha1(check, strlen(check), hash);
@@ -3795,6 +3807,7 @@ static int send_out(Chrysty *p) {
     memset(&p->photo, 0, sizeof p->photo);
     unlock(p);
     sent = send_line(p, 2, photo.data, photo.length);
+    if (!sent && !leaving(p)) say(p, "a photo of %u KB didn't leave in time: a smaller one leaves faster", (unsigned)(photo.length / 1024));
     free(photo.data);
     lock(p);
   }
@@ -3840,13 +3853,14 @@ static int talk(Chrysty *p) {
   int stopped = 0, said_moving = armed(p), code = LOST, sent;
   struct ws *ws = &p->line_ws;
   char *words = hello(p, said_moving);
+  p->stop_by = (uint64_t)-1;
   lock(p);
   p->unclaimed = 0;
   unlock(p);
   sent = send_words(p, words);
   free(words);
   while (sent) {
-    uint64_t now = now_ms(), quiet;
+    uint64_t now = now_ms(), since, quiet;
     int moving = armed(p), wait, got;
     if (leaving(p)) {
       send_out(p);
@@ -3856,7 +3870,9 @@ static int talk(Chrysty *p) {
     if (!moving) at_rest = now;
     // Without news since... At rest the line's last word can be five seconds old, so what starts moving gets its two
     // seconds from there: never stopped at once on a line that is fine.
-    quiet = now - (moving && at_rest > news ? at_rest : news);
+    since = moving && at_rest > news ? at_rest : news;
+    quiet = now - since;
+    p->stop_by = moving ? since + STOP_AFTER_MS - STOP_EARLY_MS : (uint64_t)-1;
     if (moving && quiet > STOP_AFTER_MS - STOP_EARLY_MS && !stopped) {
       stopped = 1;
       stop_now(p, "line_lost");

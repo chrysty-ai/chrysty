@@ -262,23 +262,23 @@ describe('C and C++', { concurrency: 4 }, () => {
     assert.equal((await ask('senses', { feels: 'happy' })).ok, true);
     there.speak(1, 600);
     await robot.says('its face: speaking, happy');
-    await wait(150);
+    await there.until('it is silent', () => isQuiet(there.sounds.at(-1)!));
     there.sounds.length = 0;
-    await wait(250);
-    assert.ok(there.sounds.length > 2 && there.sounds.every(isQuiet), 'it doesn\'t hear itself');
+    await there.until('what it hears meanwhile', () => there.sounds.length > 2);
+    assert.deepEqual(there.sounds.slice(0, 3).map(isQuiet), [true, true, true], 'it doesn\'t hear itself');
     await robot.says('its face: listening, happy');
     assert.deepEqual(await played(robot), [9_600, 8_000], 'all that was said, and no more');
     there.sounds.length = 0;
     await there.until('they are heard again', () => there.sounds.length > 1 && !isQuiet(there.sounds.at(-1)!));
 
     // Its button: while it speaks, it stops. While it listens, the talk is over.
-    there.speak(2, 1_500);
+    there.speak(2, 3_000);
     await wait(300);
     robot.type('talk');
     await there.until('it is told', () => there.told.some((one) => one.t === 'cut'));
     await there.until('it listens', () => robot.said.filter((one) => one.startsWith('its face')).at(-1) === 'its face: listening, happy');
     const [heard] = await played(robot);
-    assert.ok(heard > 3_000 && heard < 14_000, `${heard} of 24,000`);
+    assert.ok(heard > 3_000 && heard < 30_000, `${heard} of 48,000`);
     there.speak(2, 300);  // it was on its way when they pressed
     await wait(800);
     assert.equal((await played(robot))[0], 0, 'what is cut is never heard');
@@ -299,10 +299,11 @@ describe('C and C++', { concurrency: 4 }, () => {
     there.tell({ t: 'ready' });
     await wait(400);
     await played(robot);
+    const began = Date.now();
     for (let i = 0; i < 38; i += 1) there.speak(1, 50);
     await wait(500);
-    const [given] = await played(robot);
-    assert.ok(given > 450 * 16 && given < 1_000 * 16, `${given / 16} ms of 1,900 after half a second`);
+    const [ms, passed] = [(await played(robot))[0] / 16, Date.now() - began];
+    assert.ok(ms > 450 && ms < passed + 450, `${ms} ms of 1,900 after ${passed}`);
     there.tell({ t: 'hold' });
     await wait(100);
     await played(robot);
@@ -322,8 +323,8 @@ describe('C and C++', { concurrency: 4 }, () => {
     there.speak(1, 1_000);
     await wait(300);
     there.sounds.length = 0;
-    await wait(300);
-    assert.ok(there.sounds.length > 2 && !there.sounds.some(isQuiet));
+    await there.until('they are heard', () => there.sounds.length > 2);
+    assert.deepEqual(there.sounds.slice(0, 3).map(isQuiet), [false, false, false]);
   });
 
   kit('a board with one port for its microphone and its loudspeaker: the two never use it at the same moment', async ({ there, start }) => {
@@ -334,11 +335,11 @@ describe('C and C++', { concurrency: 4 }, () => {
     there.tell({ t: 'ready' });
     await there.until('they are heard, after its two notes', () => there.sounds.some((one) => !isQuiet(one)));
     for (const id of [1, 2, 3]) {
-      there.speak(id, 300);
-      await wait(150);
+      there.speak(id, 600);
+      await there.until('it is silent', () => isQuiet(there.sounds.at(-1)!));
       there.sounds.length = 0;
-      await wait(250);
-      assert.ok(there.sounds.length > 2 && there.sounds.every(isQuiet), 'it goes on telling that it hears nothing');
+      await there.until('what it hears meanwhile', () => there.sounds.length > 2);
+      assert.deepEqual(there.sounds.slice(0, 3).map(isQuiet), [true, true, true], 'it goes on telling that it hears nothing');
       await there.until('it listens again', () => !isQuiet(there.sounds.at(-1)!));
     }
     robot.type('talk');
@@ -613,6 +614,36 @@ describe('C and C++', { concurrency: 4 }, () => {
     await robot.says('stop: line_lost');
     assert.ok(Date.now() - from <= 2_100, `${Date.now() - from} ms`);
     await robot.says('it ended');
+  });
+
+  kit('a photo that can\'t leave holds up no stop', async ({ there, start }) => {
+    const robot = start();
+    await there.next('hello');
+    robot.type('450');
+    there.send({ t: 'do', id: '1', name: 'around', args: {}, limit: 60 });
+    await there.next('moving');
+    await wait(700);
+    there.send({ t: 'do', id: '2', name: 'snap', args: {} });
+    there.silent = true;
+    there.socket!.pause();
+    const from = Date.now();
+    await robot.says('stop: line_lost');
+    assert.ok(Date.now() - from <= 2_100, `${Date.now() - from} ms`);
+  });
+
+  kit('nor does one that was leaving when it began to move', async ({ there, start }) => {
+    const robot = start();
+    await there.next('hello');
+    robot.type('500');
+    await wait(100);
+    there.send({ t: 'do', id: '1', name: 'snap', args: {} });
+    there.silent = true;
+    there.socket!.pause();
+    await wait(500);
+    robot.type('moving');
+    const from = Date.now();
+    await robot.says('stop: line_lost', 8_000);
+    assert.ok(Date.now() - from <= 2_100, `${Date.now() - from} ms`);
   });
 
   kit('starting to move after a quiet moment is not a lost line', async ({ there, start }) => {

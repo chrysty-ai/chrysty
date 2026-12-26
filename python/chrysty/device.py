@@ -55,9 +55,11 @@ import hashlib
 import inspect
 import io
 import json
+import math
 import os
 import random
 import re
+import socket
 import sys
 import threading
 import time
@@ -69,7 +71,7 @@ from urllib.parse import urlsplit
 
 from . import photos as ph
 from . import protocol as p
-from .ws import PATIENCE, PATIENCE_MOVING, Closed, HandshakeError, WebSocket
+from .ws import PATIENCE, PATIENCE_MOVING, PATIENCE_PHOTO, Closed, HandshakeError, WebSocket
 
 __version__ = "1.0.0"
 LIB = f"python/{__version__}"
@@ -101,6 +103,7 @@ _STOP_EARLY = 0.03
 # queue_photo: at most this many wait in memory; a photo the line hasn't refused within a second is in; photos
 # go a little over the line's gap apart, so one that came late on the network never arrives too soon.
 _KEPT_MAX = 4
+_TRIES = 3  # for a queued photo that the line drops on
 _SETTLE = 1.0
 _PHOTO_MARGIN = 1.15
 
@@ -171,10 +174,10 @@ class _Command:
 
 
 class _Photo:
-    __slots__ = ("data", "kind", "size", "note", "on_sent")
+    __slots__ = ("data", "kind", "size", "note", "on_sent", "tries")
 
     def __init__(self, data, kind, size, note, on_sent=None):
-        self.data, self.kind, self.size, self.note, self.on_sent = data, kind, size, note, on_sent
+        self.data, self.kind, self.size, self.note, self.on_sent, self.tries = data, kind, size, note, on_sent, 0
 
     def frame(self):
         return p.photo_frame(self.data, self.kind, *(self.size or (None, None)), **self.note)
@@ -492,6 +495,7 @@ class Device:
         self._welcomed = False
         self._limits = dict(p.DEFAULT_LIMITS)
         self._last_news = 0.0
+        self._stop_by = math.inf  # while it moves: when its 2 seconds without news are over
         self._closed = threading.Event()
         self.stopping = threading.Event()
         self.connected = threading.Event()
@@ -747,7 +751,8 @@ class Device:
         second at most (the line's limit), across a dropped line. Waits while 4 are queued (`timeout`: seconds, None for
         as long as it takes). False when it can't go (not a JPEG, PNG or WebP; too big without Pillow) or wasn't queued
         in time. `on_sent(ok, why)` is called from the library's thread: ok once the line has it, else the line's
-        reason (`photo_too_big`, `bad_photo`); a photo the line was still taking when it dropped goes again."""
+        reason (`photo_too_big`, `bad_photo`), or `too_slow`: three times it wasn't through in 6 seconds. A photo the line
+        was still taking when it dropped goes again."""
         data, kind, size = _photo_bytes(image, self._limits["photoMaxBytes"])
         if data is None:
             return False
@@ -985,9 +990,14 @@ class Device:
         command = self._commands.get(running["name"]) if running else None
         return self._moving or bool(command and command.moves and running["id"] not in self._stopped_ids)
 
+    def _patience(self, at_rest=PATIENCE):
+        """The seconds what leaves now may take. Nothing is heard meanwhile: so once something moves it is one at most, and
+        never past the 2-second stop."""
+        return max(0.0, min(PATIENCE_MOVING, self._stop_by - time.monotonic())) if self._armed() else at_rest
+
     def _session(self, ws):
         """One open line: hello, then messages both ways until it drops. Returns whether it was welcomed."""
-        self._ws = ws
+        self._ws, self._stop_by, ws.patience = ws, math.inf, self._patience
         if self._armed():  # it started moving while the line was being reached
             self._stop("line_lost")
         self._last_news = time.monotonic()
@@ -1020,10 +1030,10 @@ class Device:
             armed = self._armed()
             if not armed:
                 at_rest = now
-            ws.patience = PATIENCE_MOVING if armed else PATIENCE
             # Without news since… At rest the line's last word can be 5 seconds old, so what starts moving gets its 2
             # seconds from there: never stopped at once on a line that is fine.
             quiet = now - (max(self._last_news, at_rest) if armed else self._last_news)
+            self._stop_by = now + stop_at - quiet if armed else math.inf
             # The 2-second stop: chrysty is never the part that keeps the device safe.
             if armed and quiet > stop_at and not stopped_for_silence:
                 stopped_for_silence = True
@@ -1363,18 +1373,26 @@ class Device:
             for event in events:
                 ws.send_text(json.dumps(event))
             if photo:
-                ws.send_binary(photo.frame())
+                photo.tries += 1
+                ws.send_binary(photo.frame(), lambda: self._patience(PATIENCE_PHOTO))
             if isinstance(talk, dict):
                 ws.send_text(json.dumps(talk))
             elif talk:
                 ws.send_binary(p.talk_frame(talk))
-        except (OSError, Closed):
+        except (OSError, Closed) as error:
+            if isinstance(error.__cause__, socket.timeout) and photo and photo.tries:
+                self._log(f"a photo of {len(photo.data) // 1024} KB didn't leave in time: a smaller one leaves faster")
+            given_up = kept and photo.tries >= _TRIES
             with self._wake:
                 for name, value in readings.items():
                     self._unsent.setdefault(name, value)
-                if kept:  # never sent: it goes first again
+                if kept:  # never sent: it goes first again, but not for ever
                     self._settling = [entry for entry in self._settling if entry[0] is not photo]
-                    self._kept.appendleft(photo)
+                    if not given_up:
+                        self._kept.appendleft(photo)
+                    self._wake.notify_all()
+            if given_up:
+                self._heard(photo, False, "too_slow")
         for item in settled:
             self._heard(item, True)
 

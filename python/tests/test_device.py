@@ -19,12 +19,14 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 from chrysty import LIB, Device, LineRefused  # noqa: E402
 from chrysty.pretend import _png  # noqa: E402
 from chrysty.protocol import read_frame  # noqa: E402
+from chrysty.ws import WebSocket  # noqa: E402
 
 KEY = "cdk1." + "ab" * 16 + "." + "K" * 43
 
@@ -43,6 +45,7 @@ class FakeLine:
         self.paired = []
         self.refuse = None  # a close code sent right after the hello
         self.silent = False  # stop answering anything (a cut network: nothing arrives, nothing closes)
+        self.full = False  # and take nothing any more ("photos": only no photo)
         self.limits = {"photoMinMs": 0}  # what the welcome says
         self.photo_answer = None  # photo frame -> an `err` reason to answer with, or None
         self.talk = None  # push to talk: what the welcome says of it (a dict) for a device whose hello asks
@@ -145,6 +148,8 @@ class FakeLine:
         while not self.done:
             frame = self._frame(buffer)
             if frame is None:
+                while (self.full is True or self.full and buffer[:1] == b"\x82") and not self.done:
+                    time.sleep(0.01)
                 try:
                     chunk = conn.recv(65536)
                 except OSError:
@@ -518,6 +523,60 @@ class DeviceTest(unittest.TestCase):
         self.assertEqual(why, "line_lost")
         self.assertGreater(at - cut, 1.4)
         self.assertLessEqual(at - cut, 2.05)
+
+    def a_photo_that_cant_leave(self):
+        self.device._ws.sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 8_192)
+        self.line.silent = self.line.full = True
+        return b"\xff\xd8\xff" + bytes(500_000)
+
+    def test_a_photo_that_cant_leave_holds_up_no_stop(self):
+        self.device.start()
+        self.welcome()
+        self.device.photo(_png(32, 24, [220, 30, 30]))
+        self.line.next("photo")
+        self.device.moving(True)
+        self.line.next("moving")
+        time.sleep(0.55)  # just after an answer to its ping
+        photo = self.a_photo_that_cant_leave()
+        cut = time.monotonic()
+        time.sleep(1.4)
+        self.device.photo(photo)
+        while not self.stops and time.monotonic() < cut + 5:
+            time.sleep(0.01)
+        self.assertEqual([why for why, _ in self.stops], ["line_lost"])
+        self.assertLessEqual(self.stops[0][1] - cut, 2.05)
+        self.assertIn("a photo of 488 KB didn't leave in time: a smaller one leaves faster", self.said)
+
+    def test_a_queued_photo_that_never_gets_through_is_given_up(self):
+        def small(*args, **more):  # it keeps little of what waits to leave
+            ws = WebSocket(*args, **more)
+            ws.sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 8_192)
+            return ws
+
+        self.line.full, told = "photos", []
+        with mock.patch("chrysty.device.WebSocket", small), mock.patch("chrysty.device.PATIENCE_PHOTO", 0.3):
+            self.device.start()
+            self.welcome()
+            self.device.queue_photo(b"\xff\xd8\xff" + bytes(500_000), on_sent=lambda ok, why: told.append((ok, why)))
+            deadline = time.monotonic() + 15
+            while not told and time.monotonic() < deadline:
+                time.sleep(0.01)
+        self.assertEqual((told, self.line.connections), ([(False, "too_slow")], 3))
+        self.assertEqual(self.device.photos_waiting(), 0)
+
+    def test_what_begins_to_move_while_a_photo_leaves_can_be_stopped_a_second_later(self):
+        self.device.start()
+        self.welcome()
+        self.device.photo(_png(32, 24, [220, 30, 30]))
+        self.line.next("photo")
+        self.device.photo(self.a_photo_that_cant_leave())
+        time.sleep(0.7)
+        began = time.monotonic()
+        threading.Thread(target=self.device.moving, daemon=True).start()
+        while not self.stops and time.monotonic() < began + 8:
+            time.sleep(0.01)
+        self.assertEqual([why for why, _ in self.stops], ["line_lost"])
+        self.assertLessEqual(self.stops[0][1] - began, 1.2)
 
     def test_starting_to_move_after_a_quiet_moment_is_not_a_lost_line(self):
         # At rest the line's last word can be 5 seconds old: the 2 seconds count from when it starts moving.

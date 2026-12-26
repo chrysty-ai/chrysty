@@ -111,7 +111,7 @@ class OwnTest(test_product.ProductTest):
         self.assertTrue(self.ask("senses", feels="happy")["ok"])
         self.line.speak(1, 600)
         self.until("it speaks", lambda: faces[-1] == ("speaking", "happy"))
-        time.sleep(0.15)
+        self.until("it is silent", lambda: quiet(self.line.sounds[-1]))
         self.line.sounds.clear()
         self.until("what it hears meanwhile", lambda: len(self.line.sounds) > 2)
         self.assertEqual([quiet(one) for one in self.line.sounds[:3]], [True] * 3, "it doesn't hear itself")
@@ -145,10 +145,12 @@ class OwnTest(test_product.ProductTest):
         self.talks()
         time.sleep(0.3)
         given.clear()
-        for _ in range(40):
+        began = time.monotonic()
+        for _ in range(60):
             self.line.speak(1, 50)
         time.sleep(0.5)
-        self.assertTrue(450 < sum(given) < 1000, f"{sum(given)} ms of 2,000 after half a second")
+        ms, passed = sum(given), (time.monotonic() - began) * 1000
+        self.assertTrue(450 < ms < passed + 450, f"{ms:.0f} ms of 3,000 after {passed:.0f}")
         self.line.tell({"t": "hold"})
         time.sleep(0.1)
         held = sum(given)
@@ -170,8 +172,8 @@ class OwnTest(test_product.ProductTest):
         self.line.speak(1, 1000)
         time.sleep(0.3)
         self.line.sounds.clear()
-        time.sleep(0.3)
-        self.assertTrue(len(self.line.sounds) > 2 and not any(map(quiet, self.line.sounds)))
+        self.until("they are heard", lambda: len(self.line.sounds) > 2)
+        self.assertEqual([quiet(one) for one in self.line.sounds[:3]], [False] * 3)
 
     def test_no_talk_says_why_in_plain_words(self):
         self.robot.talk()

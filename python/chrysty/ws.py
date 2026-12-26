@@ -5,6 +5,7 @@ One reader (the library's line thread) and any number of senders (a lock keeps t
 
 import base64
 import hashlib
+import math
 import os
 import select
 import socket
@@ -23,10 +24,11 @@ OP_CONT, OP_TEXT, OP_BINARY, OP_CLOSE, OP_PING, OP_PONG = 0x0, 0x1, 0x2, 0x8, 0x
 # line dropped for 6 s on it otherwise, each time a reading was sent while the line was read.
 NOT_NOW = (BlockingIOError, ssl.SSLWantReadError, ssl.SSLWantWriteError)
 
-# The seconds one frame may take to leave. A photo on a slow upload takes its time (until 1.0 it had 0.05 s, the
-# reader's own limit: one over ~70 KB dropped the line). Nothing is heard meanwhile, so it stays under the 3 seconds a
-# command has to be taken, and shorter while the device moves: Stop must be heard.
-PATIENCE, PATIENCE_MOVING = 2.5, 1.0
+# The seconds one frame may take to leave, also when all of it goes well. Nothing is heard meanwhile, so it stays under
+# the 3 seconds a command has to be taken, and shorter while the device moves: Stop must be heard. A photo on a slow
+# upload takes its time, when nothing moves (until 1.0 it had 0.05 s, the reader's own limit: one over ~70 KB dropped
+# the line).
+PATIENCE, PATIENCE_MOVING, PATIENCE_PHOTO = 2.5, 1.0, 6.0
 _PIECE = 16_384
 
 
@@ -96,7 +98,7 @@ class WebSocket:
         self.buffer = bytearray(rest)
         self.protocol = answered.get("sec-websocket-protocol", "")
         self.lock = threading.Lock()
-        self.patience = PATIENCE
+        self.patience = lambda: PATIENCE
         self.closed = False
         self.why = ""  # why it was dropped from this side (a send that failed), for the reader
         self._parts = []
@@ -139,7 +141,7 @@ class WebSocket:
 
     # ── Sending ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-    def _send(self, opcode, payload):
+    def _send(self, opcode, payload, patience=None):
         header = bytearray([0x80 | opcode])
         size = len(payload)
         if size < 126:
@@ -158,7 +160,7 @@ class WebSocket:
             if self.closed:
                 raise Closed(1006, self.why or "closed")
             try:
-                self._send_all(frame)
+                self._send_all(frame, patience or self.patience)
             except OSError as error:
                 # Part of the frame may be out already, and the line can't read anything after half a frame: the
                 # connection is dropped, so the line opens again, rather than every later frame arriving garbled.
@@ -166,25 +168,26 @@ class WebSocket:
                 self.abort()
                 raise Closed(1006, self.why) from error
 
-    def _send_all(self, frame):
-        """The whole frame, piece by piece, for `patience` seconds at most. A connection that can't take a piece now is
-        given the same one again (what TLS asks for: its record may be half written), never what has left already."""
-        deadline = time.monotonic() + self.patience
-        left = memoryview(frame)
+    def _send_all(self, frame, patience):
+        """The whole frame, piece by piece, for `patience()` seconds at most: asked again at each piece, because the
+        device may begin to move meanwhile. A connection that can't take a piece now is given the same one again (what TLS
+        asks for: its record may be half written), never what has left already."""
+        until, left = math.inf, memoryview(frame)
         while left:
+            now = time.monotonic()
+            until = min(until, now + patience())
             try:
                 left = left[self.sock.send(left[:_PIECE]):]
-                continue
             except (socket.timeout, *NOT_NOW):
-                if time.monotonic() >= deadline:
-                    raise
-            select.select([], [self.sock], [], max(0.0, min(0.05, deadline - time.monotonic())))
+                select.select([], [self.sock], [], max(0.0, min(0.05, until - now)))
+            if left and time.monotonic() >= until:
+                raise socket.timeout("it took too long")
 
     def send_text(self, text):
         self._send(OP_TEXT, text.encode("utf-8"))
 
-    def send_binary(self, data):
-        self._send(OP_BINARY, bytes(data))
+    def send_binary(self, data, patience=None):
+        self._send(OP_BINARY, bytes(data), patience)
 
     def close(self, code=1000, reason=""):
         if self.closed:

@@ -69,7 +69,7 @@ def websocket(sock, tls=True):
     """A WebSocket on a socket already open (no handshake)."""
     ws = WebSocket.__new__(WebSocket)
     ws.sock, ws.tls, ws.buffer = sock, tls, bytearray()
-    ws.protocol, ws.closed, ws.why, ws.patience = "", False, "", 2.5
+    ws.protocol, ws.closed, ws.why, ws.patience = "", False, "", lambda: 2.5
     ws._parts, ws._part_op = [], None
     ws.lock = threading.Lock()
     return ws
@@ -134,9 +134,10 @@ class SlowUploadTest(unittest.TestCase):
         far.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 8_192)
         near.settimeout(0.05)  # what the reader leaves on it
         ws, got = websocket(near, tls=False), bytearray()
-        ws.patience = patience
+        ws.patience = lambda: patience
 
         def read():
+            began = time.monotonic()
             while len(got) < size:
                 try:
                     chunk = far.recv(size // 20)
@@ -145,7 +146,7 @@ class SlowUploadTest(unittest.TestCase):
                 if not chunk:
                     return
                 got.extend(chunk)
-                time.sleep(seconds * len(chunk) / size)  # a Mac gives a few KB at a time
+                time.sleep(max(0, began + seconds * len(got) / size - time.monotonic()))  # a Mac gives a few KB at a time
 
         reader = threading.Thread(target=read)
         reader.start()
@@ -170,6 +171,32 @@ class SlowUploadTest(unittest.TestCase):
         _, why, took = self.upload(4_000_000, 4, 0.4)
         self.assertIn("a send failed", why)
         self.assertLess(took, 1)
+
+    def little_by_little(self, patience):
+        """Sends 400 KB to a connection that takes one every 5 ms, and never says "not now": how long until it is dropped."""
+        class Slow(FlakySocket):
+            def send(self, data):
+                time.sleep(0.005)
+                return super().send(data)
+
+        sock = Slow(sends_refused=0, takes=1_000)
+        ws = websocket(sock, tls=False)
+        ws.patience = patience
+        began = time.monotonic()
+        with self.assertRaises(Closed) as caught:
+            ws.send_binary(b"p" * 400_000)
+        self.assertIn("a send failed", caught.exception.reason)
+        sock.close()
+        return time.monotonic() - began
+
+    def test_one_that_goes_on_and_on_is_too_long_too(self):
+        took = self.little_by_little(lambda: 0.3)
+        self.assertTrue(0.25 < took < 1, took)
+
+    def test_what_begins_to_move_meanwhile_leaves_it_little_time(self):
+        began = time.monotonic()
+        took = self.little_by_little(lambda: 60 if time.monotonic() - began < 0.3 else 0.2)
+        self.assertTrue(0.4 < took < 1.2, took)
 
 
 if __name__ == "__main__":

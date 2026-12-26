@@ -249,6 +249,7 @@ class Duck:
         self._petting = False
         self._fell_at = 0.0
         self._odom = None  # (when, x, y, yaw)
+        self._move_lock = threading.Lock()
         self._move_state = None  # (when, applied, limited_by)
         self._heard = None  # robotd's noises counter
         self._own_sound_at = -1e9
@@ -372,6 +373,8 @@ class Duck:
 
     def halt(self, why=None):
         """robot.stop at once (a Stop, the line quiet while it moves, a move past its time): it keeps standing."""
+        with self._move_lock:
+            pass  # a move that was just leaving has left, and the next one sees `stopping`: none follows the stop
         try:
             self.control.request("robot.stop", timeout=1.0)
         except RobotdError:
@@ -482,7 +485,9 @@ class Duck:
                                            "something in the way?")
                 elif now - started >= planned:
                     break
-                self.control.notify("robot.move", {"vx": vx, "vy": 0.0, "vyaw": vyaw})
+                with self._move_lock:
+                    if not self.device.stopping.is_set():
+                        self.control.notify("robot.move", {"vx": vx, "vy": 0.0, "vyaw": vyaw})
                 self.device.stopping.wait(TICK)
         finally:
             self.halt()

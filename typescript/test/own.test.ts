@@ -67,10 +67,10 @@ test('it hears, speaks and shows how it feels, with your own functions', async (
   assert.equal((await there.next('done')).ok, true);
   there.speak(1, 600);
   await there.until('it speaks', () => faces.at(-1) === 'speaking, happy');
-  await wait(150);
+  await there.until('it is silent', () => isQuiet(there.sounds.at(-1)!));
   there.sounds.length = 0;
-  await wait(250);
-  assert.ok(there.sounds.length > 2 && there.sounds.every(isQuiet), 'it doesn\'t hear itself');
+  await there.until('what it hears meanwhile', () => there.sounds.length > 2);
+  assert.deepEqual(there.sounds.slice(0, 3).map(isQuiet), [true, true, true], 'it doesn\'t hear itself');
   await there.until('it listens again', () => faces.at(-1) === 'listening, happy');
   there.sounds.length = 0;
   await there.until('they are heard again', () => there.sounds.length > 1);
@@ -105,9 +105,11 @@ test('its voice is given little by little, and what is cut is never heard', asyn
   there.tell({ t: 'ready' });
   await wait(300);
   given = 0;
-  for (let i = 0; i < 40; i += 1) there.speak(1, 50);
+  const began = Date.now();
+  for (let i = 0; i < 60; i += 1) there.speak(1, 50);
   await wait(500);
-  assert.ok(given > 450 && given < 1_000, `${given} ms of 2,000 after half a second`);
+  const [ms, passed] = [given, Date.now() - began];
+  assert.ok(ms > 450 && ms < passed + 450, `${ms} ms of 3,000 after ${passed}`);
   there.tell({ t: 'hold' });
   await wait(100);
   const held = given;
@@ -132,8 +134,8 @@ test('with `interrupt`, people are heard while it speaks', async () => {
   there.speak(1, 1_000);
   await wait(300);
   there.sounds.length = 0;
-  await wait(300);
-  assert.ok(there.sounds.length > 2 && !there.sounds.some(isQuiet));
+  await there.until('they are heard', () => there.sounds.length > 2);
+  assert.deepEqual(there.sounds.slice(0, 3).map(isQuiet), [false, false, false]);
 });
 
 test('no talk: it says why, in plain words', async () => {

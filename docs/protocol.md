@@ -142,6 +142,9 @@ driving on a dead line is the one thing this protocol must never allow.
 Count the two seconds from the line's last word, or from the moment the product started to move if that is later. At rest
 the line may have been quiet for five seconds, and that is fine.
 
+**Nothing you send may hold this up.** While something moves, a photo on a slow connection has one second to leave, and never
+goes past the two: then close the connection, and what moves stops.
+
 This comes on top of the product's own safety. It never replaces it.
 
 ## 6. When the line closes

@@ -134,6 +134,7 @@ class Bridge:
         self._action = None
         self._goal = None
         self._goal_lock = threading.Lock()
+        self._twist_lock = threading.Lock()
         self._camera = None
         self._frame_at = -1e9
         self._every = 2.0
@@ -305,7 +306,7 @@ class Bridge:
                                            "is in the way?")
                 elif time.monotonic() - started >= planned:
                     break
-                self.link.twist(forward * speed, 0.0)
+                self._drive(forward * speed, 0.0)
                 self.device.stopping.wait(TICK)
         finally:
             self._still()
@@ -338,7 +339,7 @@ class Bridge:
                                            f"{abs(degrees):g}° (less, if its wheels slipped): stuck?")
                 elif time.monotonic() - started >= planned:
                     break
-                self.link.twist(0.0, way * self.turn_speed)
+                self._drive(0.0, way * self.turn_speed)
                 self.device.stopping.wait(TICK)
         finally:
             self._still()
@@ -414,9 +415,16 @@ class Bridge:
         if goal is not None:
             goal.cancel()
 
+    def _drive(self, linear, angular):
+        """Moves on, unless it was just stopped: nothing may follow the stop's zero."""
+        with self._twist_lock:
+            if not self.device.stopping.is_set():
+                self.link.twist(linear, angular)
+
     def _still(self):
         if self._has_moves():
-            self.link.twist(0.0, 0.0)
+            with self._twist_lock:
+                self.link.twist(0.0, 0.0)
 
     def _has_moves(self):
         return getattr(self.link, "moves", True)

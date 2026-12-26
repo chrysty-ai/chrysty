@@ -112,6 +112,7 @@ static int runs(int count, char** given) {
     if (size == 1) throw std::runtime_error("the lens is covered");
     if (size == 2) return "";
     if (size == 3) return "hello, no photo at all";
+    if (size == 450) rest(1400);  // a slow camera
     std::string photo = "\xFF\xD8\xFF\xE0";
     for (int i = 0; i < size * 1024 - 4; i++) photo += static_cast<char>(i * 7);
     return photo;

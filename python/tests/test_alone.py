@@ -6,6 +6,7 @@ It does what it was asked as soon as the small AI has chosen it, and only what c
 button: what moves, what needs a yes, and what the Studio didn't find safe are never done, whatever the small AI says.
 """
 
+import importlib
 import json
 import os
 import sys
@@ -228,7 +229,7 @@ class AloneTest(test_product.ProductTest):
         self.line.stop()
         self.until("it is alone", lambda: any(f"it talks by itself, with {AI}" in line for line in self.said), 12)
         self.ai.asked = []
-        with mock.patch("chrysty.talk.QUIET", 1.0, create=True):
+        with mock.patch.object(importlib.import_module("chrysty.talk"), "QUIET", 1.0):
             PretendEars.last.heard("word", {"Jarvis": True}, time.monotonic())
             self.until("it listens", lambda: PretendEars.last.talks is not None)
             hears = PretendEars.last.talks
