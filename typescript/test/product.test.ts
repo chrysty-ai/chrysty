@@ -60,7 +60,9 @@ test('the first time the Studio gives its key, then it is kept', async () => {
 test('one that people buy: it shows its code, takes a key of its own for its owner, and its reset button gives it back', async () => {
   there.claim = 'MLPN-3867-QMN9';
   const factory = { code: 'the-factory-code', line: there.url };
-  const kept = () => JSON.parse(readFileSync(path.join(keys, readdirSync(keys).find((file) => !file.includes('rules'))!), 'utf8'));
+  // Its key: neither its rules, nor a file that it is still writing (".tmp").
+  const itsKey = () => path.join(keys, readdirSync(keys).find((file) => file.endsWith('.json') && !file.includes('rules'))!);
+  const kept = () => JSON.parse(readFileSync(itsKey(), 'utf8'));
   const until = async (look: () => boolean) => { for (let i = 0; !look(); i += 1) { assert.ok(i < 150, said.join('\n')); await wait(20); } };
   const shown: (string | null)[] = [];
   let robot = product().tells('stuck', 'It can\'t move').onUnclaimed((code) => shown.push(code));
@@ -86,7 +88,7 @@ test('one that people buy: it shows its code, takes a key of its own for its own
   // The line has forgotten its new key, and knows the one before.
   robot.close();
   there.badKeys.push(NEW_KEY);
-  writeFileSync(path.join(keys, readdirSync(keys).find((file) => !file.includes('rules'))!), JSON.stringify({ line: there.url, key: KEY, claim: there.claim, next: NEW_KEY }));
+  writeFileSync(itsKey(), JSON.stringify({ line: there.url, key: KEY, claim: there.claim, next: NEW_KEY }));
   await product().start(factory);
   assert.deepEqual(there.keys.slice(-2), [NEW_KEY, KEY]);
   // One from the Studio is no such thing.
