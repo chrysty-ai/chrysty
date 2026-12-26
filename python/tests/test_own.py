@@ -250,14 +250,16 @@ class OwnTest(test_product.ProductTest):
             self.line.speak(1, 100)
             self.until("all of a short word", lambda: 1600 in runs(played))
             time.sleep(0.4)
-            for sentence in range(2, 7):  # on a busy computer, two pieces may come too late one after the other: once more
-                for _ in range(8):  # as they come from a voice that is still thinking
+            for sentence in range(2, 6):  # on a busy computer, its second piece may come too late: once more
+                self.line.speak(sentence, 600, most=600)  # as it comes: a good part of it at once, a moment of nothing, the rest bit by bit
+                time.sleep(0.15)
+                for _ in range(8):
                     self.line.speak(sentence, 50)
                     time.sleep(0.02)
-                time.sleep(0.9)
-                if runs(played)[-1] == 6400:
+                time.sleep(1.1)
+                if runs(played)[-1] == 16000:
                     break
-            self.assertEqual(runs(played)[-1], 6400, "one sentence, in one piece")
+            self.assertEqual(runs(played)[-1], 16000, "one sentence, in one piece")
             self.robot.close()
         self.assertEqual(len(asked), 2, "one that records, one that plays, and none of them twice")
 

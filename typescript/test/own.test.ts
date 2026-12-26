@@ -236,11 +236,14 @@ test('a program that plays keeps no word for itself, and is let go when nothing 
   there.speak(1, 100);
   await there.until('all of a short word, with no other after it', () => runs(played).includes(1_600));
   await wait(300);
+  // As it comes: a good part of it at once, a moment of nothing, the rest bit by bit.
+  there.speak(2, 600);
+  await wait(150);
   for (let i = 0; i < 8; i += 1) {
     there.speak(2, 50);
     await wait(20);
   }
-  await there.until('one sentence, in one piece', () => runs(played).at(-1) === 6_400);
+  await there.until('one sentence, in one piece', () => runs(played).at(-1) === 16_000);
   assert.deepEqual(asked, ['record', 'play']);
   robot.close();
   await there.until('its loudspeaker is let go', () => readFileSync(played).includes('THE END.'));

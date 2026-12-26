@@ -232,12 +232,12 @@ class FakeLine:
     def tell(self, message):
         self.send_raw(self.sound, json.dumps(message))
 
-    def speak(self, name, ms, rate=16000, level=6000):
-        """So much of the sentence `name`, in pieces."""
+    def speak(self, name, ms, rate=16000, level=6000, most=100):
+        """So much of the sentence `name`, in pieces of at most so much."""
         while ms > 0:
-            count = min(ms, 100) * rate // 1000
+            count = min(ms, most) * rate // 1000
             self.send_raw(self.sound, struct.pack("<II", name, rate) + struct.pack("<h", level) * count, opcode=0x2)
-            ms -= 100
+            ms -= most
 
     @staticmethod
     def _frame(buffer):
