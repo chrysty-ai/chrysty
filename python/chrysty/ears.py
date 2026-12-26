@@ -6,6 +6,7 @@ import csv
 import os
 import queue
 import re
+import sys
 import tempfile
 import threading
 import time
@@ -47,7 +48,7 @@ class Microphone:
             self._program = own.Microphone(self.source)
             self._program.open(help=own.NEEDS)
             return self
-        device = None if self.source is True else self.source
+        device = own.sound_device(sounddevice, self.source, "input")
         self._pieces = queue.Queue(maxsize=50)
         rate = RATE
         try:
@@ -62,7 +63,10 @@ class Microphone:
             except queue.Full:  # nobody listens any more, or the board is too slow: the newest counts
                 pass
 
-        self._stream = sounddevice.RawInputStream(device=device, samplerate=rate, channels=1, dtype="int16", blocksize=rate // 10, callback=heard)
+        # On Linux a card keeps 0.1 s by itself, and a board that is busy for a moment loses words. Measured with work to do:
+        # with 0.1 s up to a third of the sound was gone, with 0.3 s none. It comes no later.
+        keeps = 0.3 if sys.platform.startswith("linux") else None
+        self._stream = sounddevice.RawInputStream(device=device, samplerate=rate, channels=1, dtype="int16", blocksize=rate // 10, latency=keeps, callback=heard)
         self._stream.start()
         return self
 
@@ -87,8 +91,7 @@ class Microphone:
 
     def close(self):
         if self._stream:
-            self._stream.stop()
-            self._stream.close()
+            self._stream.close()  # not stop(): that one waits for ever for a microphone that gives nothing
         if self._program:
             self._program.close()
         self._stream = self._program = None

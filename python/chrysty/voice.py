@@ -1,15 +1,17 @@
 """Your product's loudspeaker, and a voice of its own that needs no internet: "Eight. Nine. Ten!"."""
 
 import collections
+import contextlib
 import math
 import os
 import subprocess
+import sys
 import threading
 import time
 import wave
 
 from . import own
-from .models import model
+from .models import model, plain
 from .senses import signals
 
 RATE = 24000                  # samples a second
@@ -26,8 +28,8 @@ def chime(up=True):
     return (numpy.concatenate(notes) * 0.22).astype(numpy.float32)
 
 
-class Slower:
-    """The same sound with fewer samples a second, piece by piece, and nothing that hisses."""
+class AtAnotherRate:
+    """The same sound with another number of samples a second, piece by piece, and nothing that hisses."""
 
     def __init__(self, now, wanted):
         import numpy
@@ -57,7 +59,7 @@ class Slower:
 
 def for_a_function(play):
     """Your own function that plays: play(sound), 16 bits, 16,000 samples a second."""
-    slower = Slower(RATE, 16000)
+    slower = AtAnotherRate(RATE, 16000)
 
     def sink(samples, rate):
         from .ears import numbers
@@ -175,7 +177,7 @@ class Loudspeaker:
     def _run(self):
         import numpy
 
-        out, volume, since, due = None, 1.0, 0, 0.0
+        out, volume, since, due, trouble, again = None, 1.0, 0, 0.0, "", 0.0
         while True:
             with self._news:
                 if not self._pieces and not self._over:
@@ -224,15 +226,23 @@ class Loudspeaker:
             try:
                 if callable(self.sink):
                     self.sink(sound, RATE)
-                    due = max(due, time.monotonic() - BLOCK / RATE) + BLOCK / RATE
-                    time.sleep(max(0.0, due - time.monotonic()))
-                else:
+                    trouble = ""
+                elif time.monotonic() >= again:
                     out = out or self._open()
                     out.write(sound)
-            except Exception as error:  # a loudspeaker unplugged: what it says is gone, and it is tried again
-                self.log(f"its loudspeaker: {error}")
-                out = None
-                time.sleep(1)
+                    trouble = ""
+                    continue
+            except Exception as error:  # a loudspeaker unplugged: said once, and tried again each second
+                if str(error) != trouble:
+                    trouble = str(error)
+                    self.log(f"its loudspeaker: {plain(error)}")
+                if out:
+                    with contextlib.suppress(Exception):
+                        out.close()
+                out, again = None, time.monotonic() + 1
+            # As long as it would be heard, with no loudspeaker too: a talk goes on.
+            due = max(due, time.monotonic() - BLOCK / RATE) + BLOCK / RATE
+            time.sleep(max(0.0, due - time.monotonic()))
         if out:
             out.close()
 
@@ -240,9 +250,31 @@ class Loudspeaker:
         sounddevice = own.sound_card()
         if not sounddevice:
             return _Program("" if self.sink is True else str(self.sink))
-        out = sounddevice.RawOutputStream(device=None if self.sink is True else self.sink, samplerate=RATE, channels=1, dtype="int16", blocksize=BLOCK, latency="low")
+        device, rate = own.sound_device(sounddevice, self.sink, "output"), RATE
+        try:
+            sounddevice.check_output_settings(device=device, channels=1, samplerate=RATE, dtype="int16")
+        except Exception:  # it has a rate of its own
+            rate = int(sounddevice.query_devices(device, "output")["default_samplerate"])
+        # On Linux "low" is 21 to 40 ms. Measured: with it, speech broke off up to nine times in four seconds, with 0.1 s never.
+        keeps = 0.1 if sys.platform.startswith("linux") else "low"
+        out = sounddevice.RawOutputStream(device=device, samplerate=rate, channels=1, dtype="int16", blocksize=BLOCK * rate // RATE, latency=keeps)
         out.start()
-        return out
+        return out if rate == RATE else _ItsRate(out, rate)
+
+
+class _ItsRate:
+    """A sound card that only takes a rate of its own, as many on a USB plug do."""
+
+    def __init__(self, out, rate):
+        self._out, self._made = out, AtAnotherRate(RATE, rate)
+
+    def write(self, sound):
+        from .ears import numbers, samples
+
+        self._out.write(samples(self._made(numbers(sound))))
+
+    def close(self):
+        self._out.close()
 
 
 class _Program:

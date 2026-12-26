@@ -159,6 +159,18 @@ def sound_card():
     return sounddevice
 
 
+def sound_device(sounddevice, named, way):
+    """Which of its sound cards: None is the usual one. A part of the name is enough, and the first that has it will do:
+    Windows has each of them several times. `way`: "input" or "output"."""
+    if named is True or isinstance(named, int):
+        return None if named is True else named
+    there = [(number, one["name"]) for number, one in enumerate(sounddevice.query_devices()) if one[f"max_{way}_channels"]]
+    for number, name in there:
+        if str(named).lower() in name.lower():
+            return number
+    raise ValueError(f"none of them is called {named!r}. There is: {', '.join(dict.fromkeys(name for _, name in there)) or 'none'}")
+
+
 def _started(which, help='for the one of this computer: pip install "chrysty[senses]>=1". Or give your own function', **more):
     """The first of these programs that is on this computer."""
     for command in which:

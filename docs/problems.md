@@ -21,7 +21,7 @@ What you see, why, and what to do. Your program says in the terminal what is wro
 | --- | --- |
 | "Nobody can talk with it yet" | Its program has no microphone or no loudspeaker: write [`hears` and `speaks`](face.md) |
 | "This computer has no program for it" | The line says what to install. [All of it](face.md#what-your-computer-needs) |
-| It takes the wrong microphone | Name the right one: `CHRYSTY_MICROPHONE="USB" python robot.py`. The same with `CHRYSTY_SPEAKER` |
+| "Its microphone gives no sound", or it takes the wrong one | Name the right one: `CHRYSTY_MICROPHONE="USB" python robot.py`. The same with `CHRYSTY_SPEAKER`. On Linux without on-device detection, by its number: `arecord -l` says card 1? Then `plughw:1` |
 | It doesn't answer to its name | Press Enter in its terminal. It hears you now? Then give it a name with two or three syllables |
 | It says something, then answers itself | It hears its own voice: take `interrupt` out of `hears` |
 | Its voice breaks up, on a small chip | It has too little memory: take a board with PSRAM, and switch it on (Tools, PSRAM) |

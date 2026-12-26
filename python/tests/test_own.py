@@ -12,6 +12,7 @@ import struct
 import subprocess
 import sys
 import time
+import types
 import unittest
 import wave
 from unittest import mock
@@ -282,6 +283,98 @@ class OwnTest(test_product.ProductTest):
             self.until("all of it", lambda: sum(runs(played)) > voice.RATE // 2 - 2048)
             speaker.close()
         self.assertEqual(asked[1][asked[1].index("-r") + 1], str(voice.RATE))
+
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "it needs numpy")
+    def test_a_sound_card_that_takes_only_its_own_rate(self):
+        """Many on a USB plug take 48,000 samples a second, and nothing else."""
+        from chrysty import ears, voice
+        import numpy
+
+        played, asked = [], []
+
+        def takes(device, channels, samplerate, dtype):
+            asked.append(device)
+            if samplerate != 48000:
+                raise ValueError("Invalid sample rate")
+
+        class Stream:  # it has no stop(): that one waits for ever for a microphone that gives nothing
+            def __init__(self, device, samplerate, channels, dtype, blocksize, callback=None, latency=None):
+                takes(device, channels, samplerate, dtype)
+                self.block, self.hears = blocksize, callback
+
+            def start(self):
+                if self.hears:
+                    self.hears(LOUD * self.block, self.block, None, None)
+
+            def write(self, sound):
+                played.append(sound)
+
+            def close(self):
+                pass
+
+        def query_devices(device=None, kind=None):
+            if kind:
+                return {"default_samplerate": 48000.0}
+            return [{"name": name, "max_input_channels": ways, "max_output_channels": ways} for name, ways in (("Headphones", 2), ("USB Hub", 0), ("My USB Audio, MME", 1), ("My USB Audio, WASAPI", 2))]
+
+        card = types.SimpleNamespace(check_input_settings=takes, check_output_settings=takes, RawInputStream=Stream, RawOutputStream=Stream, query_devices=query_devices)
+        with mock.patch("chrysty.own.sound_card", lambda: card):
+            microphone = ears.Microphone("USB").open()
+            _, piece = microphone.read()
+            microphone.close()
+            self.assertEqual((len(piece), round(float(piece[0]), 3)), (ears.PIECE, 0.153))
+            speaker = voice.Loudspeaker("USB", self.said.append)
+            speaker.say((numpy.sin(numpy.arange(voice.RATE) * 2 * numpy.pi * 440 / voice.RATE) * 0.5).astype(numpy.float32))
+            self.assertTrue(speaker.wait(5))
+            speaker.close()
+            with self.assertRaisesRegex(ValueError, "none of them is called 'Kitchen'. There is: Headphones, My USB Audio, MME, My USB Audio, WASAPI"):
+                ears.Microphone("Kitchen").open()
+        sound = ears.numbers(b"".join(played))
+        self.assertAlmostEqual(len(sound) / 48000, 1, delta=0.05)
+        notes = numpy.abs(numpy.fft.rfft(sound))
+        self.assertAlmostEqual(float(numpy.argmax(notes)) * 48000 / len(sound), 440, delta=2, msg="the same tone")
+        self.assertLess(float(notes[len(sound) * 1000 // 48000:].max()), float(notes.max()) / 200, "and no other")
+        self.assertEqual(set(asked), {2}, "a part of the name is enough: the first that has it, and that hears or speaks")
+
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "it needs numpy")
+    def test_on_linux_its_sound_card_keeps_enough_for_a_busy_board(self):
+        from chrysty import ears, voice
+        kept = []
+
+        class Stream:
+            def __init__(self, latency=None, **more):
+                kept.append(latency)
+
+            def start(self):
+                pass
+
+            def close(self):
+                pass
+
+        takes = lambda **asked: None
+        card = types.SimpleNamespace(check_input_settings=takes, check_output_settings=takes, RawInputStream=Stream, RawOutputStream=Stream)
+        for system in ("linux", "win32", "darwin"):
+            on = types.SimpleNamespace(platform=system)
+            with mock.patch("chrysty.own.sound_card", lambda: card), mock.patch("chrysty.ears.sys", on), mock.patch("chrysty.voice.sys", on):
+                ears.Microphone(True).open().close()
+                voice.Loudspeaker(True)._open().close()
+        self.assertEqual(kept, [0.3, 0.1, None, "low", None, "low"], "elsewhere what the card says itself is enough")
+
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "it needs numpy")
+    def test_with_no_loudspeaker_it_says_so_once_and_goes_on(self):
+        from chrysty import voice
+        import numpy
+
+        def query_devices(device=None, kind=None):
+            raise ValueError("Error querying device -1")
+
+        with mock.patch("chrysty.own.sound_card", lambda: types.SimpleNamespace(query_devices=query_devices, check_output_settings=query_devices)):
+            speaker, began = voice.Loudspeaker(True, self.said.append), time.monotonic()
+            speaker.say(numpy.zeros(voice.RATE * 5 // 2, numpy.float32))
+            self.assertTrue(speaker.wait(8))
+            self.assertAlmostEqual(time.monotonic() - began, 2.5, delta=0.6, msg="as long as it would be heard")
+            speaker.close()
+        self.assertEqual([one for one in self.said if "loudspeaker" in one], ["its loudspeaker: Error querying device -1"])
 
     def test_what_is_missing_is_said(self):
         with mock.patch.dict(sys.modules, {"sounddevice": None}), self.assertRaises(ImportError):
