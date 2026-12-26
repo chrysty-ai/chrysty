@@ -486,6 +486,7 @@ class BridgeTest(unittest.TestCase):
         commands = {c["name"]: c for c in hello["commands"]}
         self.assertTrue(commands["bedroom_blind_state"]["moves"], "a blind moves")
 
+        self.broker.subscribed("scale/state")  # its broker is there: before that, a command is refused
         do(self.line, "cmd-1", "bedroom_blind_state", value="CLOSE")
         self.assertEqual(self.broker.sent(), ("zigbee2mqtt/Bedroom blind/set", b'{"state": "CLOSE"}'))
         self.inbox.done("cmd-1")
