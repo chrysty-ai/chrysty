@@ -7,6 +7,7 @@ import os
 import struct
 import sys
 import tempfile
+import time
 import unittest
 import zlib
 from unittest import mock
@@ -28,8 +29,13 @@ def dot(picture, x, y, wide=120):
 
 def opened(path):
     """The dots of a PNG that the kit wrote: how wide, how high, and three bytes each."""
-    with open(path, "rb") as file:
-        every = file.read()
+    for once_more in range(50):
+        try:
+            with open(path, "rb") as file:
+                every = file.read()
+            break
+        except PermissionError:  # Windows, in the moment when a new one takes its place
+            time.sleep(0.02)
     parts, at = {}, 8
     while at < len(every):
         size, name = struct.unpack(">I4s", every[at:at + 8])

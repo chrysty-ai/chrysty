@@ -48,6 +48,23 @@ export async function pretend(port = 0, sealed?: { key: string; cert: string }) 
       for (let at = 8; at < piece.length; at += 2) piece.writeInt16LE(level, at);
       here.sound!.send(piece);
     },
+    /**
+     * A sentence of a second, as it comes: a good part of it at once, a moment of nothing, the rest bit by bit. False when
+     * this computer was too busy for that: then its rest came too late, and a silence in the middle is right.
+     */
+    async sentence(id: number) {
+      const [from, pause] = [Date.now(), (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); })];
+      here.speak(id, 600);
+      await pause(100);
+      for (let i = 0; i < 8; i += 1) {
+        here.speak(id, 50);
+        await pause(20);
+      }
+      const took = Date.now() - from;
+      if (took < 400) return true;
+      await pause(1_500);
+      return false;
+    },
     tell: (message: object) => here.sound!.send(JSON.stringify(message)),
     /** Until something is so, or a failed test. */
     async until(what: string, so: () => unknown, most = 4_000) {

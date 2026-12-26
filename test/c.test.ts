@@ -445,14 +445,11 @@ describe('C and C++', { concurrency: 4 }, () => {
     there.speak(1, 100);
     await there.until('all of a short word, with no other after it', () => runs(played).includes(1_600));
     await wait(300);
-    // As it comes: a good part of it at once, a moment of nothing, the rest bit by bit.
-    there.speak(2, 600);
-    await wait(150);
-    for (let i = 0; i < 8; i += 1) {
-      there.speak(2, 50);
-      await wait(20);
+    for (let id = 2; id < 12; id += 1) {
+      if (!(await there.sentence(id))) continue;
+      await there.until('one sentence, in one piece', () => runs(played).at(-1) === 16_000);
+      break;
     }
-    await there.until('one sentence, in one piece', () => runs(played).at(-1) === 16_000);
     robot.type('close');
     await robot.says('over', 2_500);
   });

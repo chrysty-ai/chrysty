@@ -238,10 +238,16 @@ class OwnTest(test_product.ProductTest):
             self.assertGreater(file.getnframes(), 16000 * 0.4)
 
     def test_a_program_that_plays_keeps_no_word_for_itself(self):
-        """A short "Yes." is heard to its end, with no other word after it; and there is no silence inside a sentence."""
-        played, asked = os.path.join(self.folder, "played"), []
+        """A short "Yes." is heard to its end, with no other word after it. And a silence only comes when its loudspeaker is
+        about to run dry, never while it has sound: that holds however late this computer is."""
+        played, asked, left, rest = os.path.join(self.folder, "played"), [], [], own.Loudspeaker.rest
         heard = lambda: os.path.getsize(played) if os.path.exists(played) else 0
-        with mock.patch("chrysty.own._started", programs(played, asked)):
+
+        def rests(speaker):
+            left.append(self.robot.device._live_talk._until - time.monotonic())
+            return rest(speaker)
+
+        with mock.patch("chrysty.own._started", programs(played, asked)), mock.patch("chrysty.own.Loudspeaker.rest", rests):
             self.robot.hears().speaks()
             self.start()
             self.talks()
@@ -250,16 +256,14 @@ class OwnTest(test_product.ProductTest):
             self.line.speak(1, 100)
             self.until("all of a short word", lambda: 1600 in runs(played))
             time.sleep(0.4)
-            for sentence in range(2, 6):  # on a busy computer, its second piece may come too late: once more
-                self.line.speak(sentence, 600, most=600)  # as it comes: a good part of it at once, a moment of nothing, the rest bit by bit
-                time.sleep(0.15)
-                for _ in range(8):
-                    self.line.speak(sentence, 50)
-                    time.sleep(0.02)
-                time.sleep(1.1)
-                if runs(played)[-1] == 16000:
-                    break
-            self.assertEqual(runs(played)[-1], 16000, "one sentence, in one piece")
+            before = sum(runs(played))
+            self.line.speak(2, 600, most=600)  # as it comes: a good part of it at once, a moment of nothing, the rest bit by bit
+            time.sleep(0.15)
+            for _ in range(8):
+                self.line.speak(2, 50)
+                time.sleep(0.02)
+            self.until("all of a sentence", lambda: sum(runs(played)) == before + 16000, 8)
+            self.assertLessEqual(max(left), 0.15, "a silence, and its loudspeaker still had sound")
             self.robot.close()
         self.assertEqual(len(asked), 2, "one that records, one that plays, and none of them twice")
 
