@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>TV</title>
+<!-- The app of a TV: a page of 1920 x 1080, worked with the five buttons of a remote. Its script and its style are what
+     LG and Samsung TVs from 2020 on know (Chromium 68): no "gap" beside each other, no "?.", no "??". -->
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html { height: 100%; background: #15141a; }
+  body { height: 100%; overflow: hidden; color: #f8f4ee; font: 1.75rem/1.4 "LG Smart UI", SamsungOne, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    background: radial-gradient(80rem 50rem at 85% -10%, #4a2f3d 0%, transparent 70%), radial-gradient(70rem 50rem at -5% 110%, #1f3d3c 0%, transparent 70%), #15141a; }
+  main { position: absolute; top: 0; left: 50%; width: 120rem; height: 67.5rem; margin-left: -60rem; padding: 5rem 6rem; display: flex; flex-direction: column; }
+  h1 { font-size: 5rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+  h2 { font-size: 1.75rem; font-weight: 600; color: #c9c2ba; }
+  p { color: #c9c2ba; }
+  h1 + p { margin-top: 1.5rem; }
+  button { font: inherit; color: inherit; border: 0; text-align: left; cursor: pointer; }
+  button:focus { outline: 0.375rem solid #fff; outline-offset: 0.375rem; }
+  .top { display: flex; justify-content: space-between; align-items: center; height: 3rem; }
+  .middle { flex: 1; display: flex; align-items: center; min-height: 0; }
+  .wide { flex: 1; min-width: 0; }
+  .side { width: 27rem; margin-left: 6rem; text-align: center; }
+  .qr { border-radius: 2rem; overflow: hidden; line-height: 0; margin-bottom: 1.5rem; }
+  .code { font-size: 7rem; line-height: 1.2; font-weight: 800; letter-spacing: 0.12em; }
+  .games { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: 1.75rem; margin-top: 3rem; }
+  .game { height: 15.5rem; padding: 1.75rem 2rem; border-radius: 1.75rem; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+  .game b, .game span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+  .game b { font-size: 2.25rem; line-height: 1.2; margin-bottom: 0.5rem; -webkit-line-clamp: 2; }
+  .game span { color: #c9c2ba; font-size: 1.5rem; line-height: 1.35; -webkit-line-clamp: 3; }
+  .go { padding: 1.1rem 2.5rem; border-radius: 9rem; background: #f8f4ee; color: #15141a; font-weight: 650; margin-top: 3rem; }
+  .go + .go { margin-left: 1.5rem; background: rgba(255, 255, 255, 0.14); color: inherit; }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 1.75rem; margin-top: 4rem; }
+  .answer { display: flex; align-items: center; padding: 1.75rem 2rem; border-radius: 1.75rem; font-size: 2.75rem; line-height: 1.2; font-weight: 650; }
+  .answer i { flex: none; width: 4rem; line-height: 4rem; margin-right: 1.75rem; border-radius: 1.1rem; background: rgba(0, 0, 0, 0.22); text-align: center; font-style: normal; font-size: 2.25rem; }
+  .a0 { background: #c04a60; } .a1 { background: #24816f; } .a2 { background: #a06a0c; } .a3 { background: #426bc2; } .a4 { background: #8651b0; } .a5 { background: #64707d; }
+  .time { height: 0.75rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.14); overflow: hidden; margin-bottom: 2.5rem; }
+  .time div { height: 100%; border-radius: 1rem; background: #f0b45a; }
+  .people { display: flex; flex-wrap: wrap; min-height: 4.5rem; margin-bottom: -1rem; }
+  .person { display: flex; align-items: center; height: 4.25rem; padding: 0 1.75rem; margin: 0 1.25rem 1rem 0; border-radius: 9rem; background: rgba(255, 255, 255, 0.1); font-weight: 600; }
+  .person b { margin-left: 1rem; color: #f0b45a; }
+  .person.answered { background: #24816f; } .person.away { opacity: 0.45; }
+  .places { margin-top: 2.5rem; width: 60rem; }
+  .place { display: flex; justify-content: space-between; padding: 1rem 2rem; border-radius: 1.5rem; font-size: 2.25rem; font-weight: 600; }
+  .best { background: #a06a0c; font-size: 2.75rem; }
+</style>
+<body><main id="tv" aria-live="polite"></main></body>
+<script type="module">
+import { connect } from '/chrysty/app.js';
+import { Product } from '/chrysty/index.js';
+import { qr } from '/chrysty/qr.js';
+
+const home = new URLSearchParams(window.location.search).get('with');
+const asks = async (path) => { const answer = await fetch(`${path}?with=${home}`); const words = await answer.text(); if (!answer.ok) throw new Error(words); return words; };
+const jarvis = connect(() => asks('/token'));
+
+/** An element, its class, and what is in it. Text stays text: what an AI wrote is never a piece of page. */
+const el = (tag, name, ...inside) => { const one = document.createElement(tag); if (name) one.className = name; one.append(...inside); return one; };
+const button = (name, run, ...inside) => { const one = el('button', name, ...inside); one.onclick = run; return one; };
+/** Everything is as big as the TV: 1 rem is a 120th of its width. */
+const fit = () => { document.documentElement.style.fontSize = `${Math.min(window.innerWidth / 120, window.innerHeight / 67.5)}px`; };
+window.addEventListener('resize', fit);
+fit();
+
+let me = null;
+let play = null;
+let phones = '';
+let most = 0;
+
+// ── What stands there ──
+const picture = (link) => { const one = el('div', 'qr'); one.innerHTML = qr(link); return one; };
+const top = (left, right = '') => el('div', 'top', el('h2', '', left), el('h2', '', right));
+
+function atHome() {
+  const games = me.creations.filter((one) => one.kind === 'app' && !one.by_itself).slice(0, 6);
+  return [top(me.product.name || 'TV', new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })), el('div', 'middle',
+    el('div', 'wide', el('h1', '', 'What shall we play?'),
+      games.length ? el('div', 'games', ...games.map((one) => button('game', () => start(one.key), el('b', '', one.name), el('span', '', one.about)))) : el('p', '', 'There is no game yet. Say on your phone what you would like to play.')),
+    el('div', 'side', picture(`${phones}/phone?with=${home}`), el('p', '', 'Make a game of your own: point your phone here.')))];
+}
+function joining() {
+  return [top(play.name), el('div', 'middle',
+    el('div', 'wide', el('h1', '', play.text), el('p', '', `Point your phone at the picture, or open ${phones.replace('http://', '')}/phone`), el('div', 'code', play.code),
+      ...(play.players.length ? [button('go', () => tried(jarvis.begin(play.key)), 'We are all here')] : [])),
+    el('div', 'side', picture(`${phones}/phone?code=${play.code}`))), people()];
+}
+function playing() {
+  // One who plays alone answers with the remote; several, each with their phone.
+  const answers = play.options.map((option, i) => {
+    const inside = [el('i', '', 'ABCDEF'[i]), option];
+    return play.players.length ? el('div', `answer a${i % 6}`, ...inside) : button(`answer a${i % 6}`, () => tried(jarvis.say(play.key, option)), ...inside);
+  });
+  return [top(play.name), el('div', 'middle', el('div', 'wide', el('h1', '', play.text || play.name), el('div', 'answers', ...answers))), time(), people()];
+}
+function over() {
+  const places = play.players.slice().sort((one, other) => other.points - one.points).slice(0, 5);
+  const { key } = play;
+  return [top(play.name), el('div', 'middle', el('div', 'wide', el('h1', '', play.why || play.text || play.name),
+    el('div', 'places', ...places.map((one) => el('div', one.points > 0 && one.points === places[0].points ? 'place best' : 'place', one.name, el('span', '', `${one.points}`)))),
+    button('go', () => start(key), 'Once more'), button('go', () => { play = null; draw(); }, 'Another game')))];
+}
+function people() {
+  return el('div', 'people', ...play.players.map((one) => el('div', `person${one.answered ? ' answered' : ''}${one.here ? '' : ' away'}`, one.name, ...(play.code ? [] : [el('b', '', `${one.points}`)]))));
+}
+/** The time that is left: it runs by itself from here to its end. */
+function time() {
+  const { seconds } = play;
+  most = seconds ? Math.max(most, seconds) : 0;
+  const bar = el('div');
+  bar.style.width = seconds ? `${(100 * seconds) / most}%` : '0';
+  if (seconds) requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `width ${seconds}s linear`; bar.style.width = '0'; }));
+  const one = el('div', 'time', bar);
+  one.style.opacity = seconds ? 1 : 0;
+  return one;
+}
+
+function draw() {
+  if (!me) return;
+  fit();
+  const was = document.activeElement && document.activeElement.textContent;
+  const tv = document.getElementById('tv');
+  tv.textContent = '';
+  tv.append(...(!play ? atHome() : play.what === 'off' ? over() : play.code ? joining() : playing()));
+  // The remote stays where it was.
+  const buttons = Array.from(tv.querySelectorAll('button'));
+  const first = buttons.find((one) => one.textContent === was) || buttons[0];
+  if (first) first.focus();
+}
+const tried = (run) => run.catch((error) => { document.querySelector('h2').textContent = error.message; });
+const start = (key) => tried(jarvis.start(key));
+
+// ── The remote: four arrows, OK, and Back (461 on LG, 10009 on Samsung, Escape on a computer) ──
+window.addEventListener('keydown', (event) => {
+  const step = { 37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1] }[event.keyCode];
+  if ([461, 10009, 27].includes(event.keyCode)) {
+    event.preventDefault();
+    if (play && play.what !== 'off') tried(jarvis.end(play.key)); else { play = null; draw(); }
+  }
+  if (!step) return;
+  event.preventDefault();
+  const middle = (one) => { const { left, top, width, height } = one.getBoundingClientRect(); return [left + width / 2, top + height / 2]; };
+  const [x, y] = middle(document.activeElement);
+  // The nearest one on that side. Beside the way counts double.
+  const far = Array.from(document.querySelectorAll('button')).map((one) => { const [a, b] = middle(one); const [on, off] = step[0] ? [(a - x) * step[0], Math.abs(b - y)] : [(b - y) * step[1], Math.abs(a - x)]; return { one, far: on > 1 ? on + 2 * off : Infinity }; });
+  const next = far.sort((one, other) => one.far - other.far)[0];
+  if (next && next.far < Infinity) next.one.focus();
+});
+
+async function begin() {
+  const { phones: address, code, line } = JSON.parse(await asks('/tv'));
+  phones = address;
+
+  // ── A screen for games: they open here, and speak here ──
+  jarvis.screen((news) => {
+    if (news.what === 'ask') most = 0;
+    play = news;
+    draw();
+  });
+  for (const what of ['connected', 'changed']) jarvis.on(what, () => jarvis.me().then((now) => { const first = !me; me = now; if (first || !play) draw(); }).catch(() => {}));
+
+  // ── The TV is a product, too: it knows what was on. "Make a quiz about the film we just watched!" ──
+  if (code) {
+    await new Product('A television', { program: 'tv' })
+      .reads('watching', 'The film or the series that was on last', () => 'Giants of the Sea, a film about whales')
+      .onUnclaimed((mine) => { if (mine) jarvis.add(mine); })
+      .start({ code, line });
+  }
+}
+begin().catch((error) => { document.getElementById('tv').append(el('h1', '', error.message)); });
+</script>
+</html>

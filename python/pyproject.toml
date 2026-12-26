@@ -1,0 +1,53 @@
+# Published on PyPI as `chrysty`. What changed in each version: ../RELEASE.md.
+# setuptools 77 or later writes the licence as an SPDX expression (License-Expression, metadata 2.4).
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chrysty"
+version = "1.0.0"
+description = "Give powerful AI to the product you already built: say what it can do, and people talk to it"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "chrysty", email = "support@chrysty.dev" }]
+requires-python = ">=3.8"
+dependencies = []
+keywords = ["chrysty", "robot", "camera", "sensor", "iot", "esp32", "home-assistant", "ros2", "mqtt"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Home Automation",
+  "Topic :: System :: Hardware",
+]
+
+[project.urls]
+Homepage = "https://intelligence.chrysty.dev"
+Documentation = "https://intelligence.chrysty.dev/docs"
+Source = "https://github.com/chrysty-ai/chrysty"
+Changelog = "https://intelligence.chrysty.dev/docs/changelog"
+
+[project.optional-dependencies]
+photos = ["Pillow>=9"]
+ble = ["bleak>=0.21"]
+usb = ["pyserial>=3.5"]
+# What it notices by itself, and its own voice (Python 3.9 or newer). Their licences: chrysty/models.json.
+senses = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime>=1.22"]
+# The same, for a board whose chip is made for it: one of these in place of "senses".
+senses-nvidia = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime-gpu>=1.22"]
+senses-directml = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime-directml>=1.22"]
+senses-qualcomm = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime>=1.22", "onnxruntime-qnn>=2.0"]
+senses-intel = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime-openvino>=1.22"]
+
+# `chrysty start`, `chrysty check`, `chrysty recipe`, `chrysty sim`… (python -m chrysty … works the same)
+[project.scripts]
+chrysty = "chrysty.__main__:main"
+
+[tool.setuptools]
+packages = ["chrysty"]
+
+[tool.setuptools.package-data]
+chrysty = ["recipe.md", "sim.html", "signals.json", "models.json", "sample.jpg"]

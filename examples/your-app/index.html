@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title>
+<!-- Not designed, on purpose: yours will look like yours. Each part below is one thing your app can do. -->
+<h1 id="name">Jarvis</h1>
+<p>Signed in as <select id="who"><option>anna</option><option>ben</option></select> (your own sign-in goes here)
+  <button id="stop">Stop everything</button></p>
+<p id="problem" role="alert"></p>
+
+<h2>My Jarvis</h2>
+<ul id="devices"></ul>
+<form id="add"><input name="code" placeholder="The code it shows" aria-label="Code" required> <button>Add</button></form>
+<p id="can"></p>
+
+<h2>Write or talk to it</h2>
+<div id="messages" role="log"></div>
+<p id="working"></p>
+<form id="chat"><input name="words" size="50" placeholder="Make a game where…" aria-label="Your message" required> <button>Send</button> <button type="button" id="talk">Talk</button></form>
+
+<div id="game" hidden><h2 id="gameName"></h2><p id="gameSays"></p><p id="gameAsks"></p></div>
+
+<h2>What I made</h2>
+<ul id="creations"></ul>
+<div id="sharing" hidden><h2>What others share</h2><ul id="shared"></ul></div>
+
+<h2>My accounts</h2>
+<ul id="accounts"></ul>
+<form id="apps"><input name="words" placeholder="mail, calendar, notes…" aria-label="Which app"> <button>Find</button></form>
+<ul id="found"></ul>
+
+<h2>Something is wrong</h2>
+<form id="report"><input name="words" size="50" placeholder="It stops in the hall" aria-label="What is wrong" required> <button>Tell the maker</button></form>
+<ul id="reports"></ul>
+
+<script type="module">
+import { connect } from '/chrysty/app.js';
+
+const $ = (id) => document.getElementById(id);
+/** An element with its text and what is in it. Text stays text: a message is never a piece of page. */
+const el = (tag, text = '', ...inside) => { const one = document.createElement(tag); one.append(text, ...inside); return one; };
+const button = (text, run) => { const one = el('button', text); one.type = 'button'; one.onclick = () => tried(run); return one; };
+const tried = async (run) => { $('problem').textContent = ''; try { await run(); } catch (error) { $('problem').textContent = error.message; } };
+const form = (id, run) => { $(id).onsubmit = (event) => { event.preventDefault(); const given = Object.fromEntries(new FormData(event.target)); event.target.reset(); void tried(() => run(given)); }; };
+
+let jarvis;
+const seen = new Map();
+const devices = new Map();
+
+function show(message) {
+  const line = el('div', message.text ? `${message.from === 'user' ? 'Me' : $('name').textContent}: ${message.text}` : '');
+  for (const { from, text } of message.talk ?? []) line.append(el('div', `${from === 'user' ? 'Me' : $('name').textContent} (out loud): ${text}`));
+  for (const did of message.did ?? []) line.append(el('div', `· ${did.about}${Object.values(did.with).length ? ` (${Object.values(did.with).join(', ')})` : ''}${did.ok ? '' : `: ${did.why}`}`));
+  for (const one of message.changed ?? []) line.append(el('div', `· ${one.gone ? 'Gone' : 'New'}: ${one.what} "${one.value}" ${one.note ?? ''}`));
+  for (const { what, value } of message.shows ?? []) line.append(el('div', `· ${what}: ${value}`));
+  for (const { kind, url, name } of message.made ?? []) {
+    const tag = { picture: 'img', film: 'video', sound: 'audio' }[kind];
+    const thing = el(tag ?? 'a', tag ? '' : name);
+    if (tag) Object.assign(thing, { src: url, controls: true, alt: name, width: 320 }); else thing.href = url;
+    line.append(thing);
+  }
+  if (message.link) line.append(el('div', '', Object.assign(el('a', message.link.name), { href: message.link.url, target: '_blank' })));
+  if (message.play) line.append(button(`Play ${message.play.name}`, () => jarvis.start(message.play.key)));
+  if (message.undo) line.append(button('Undo', () => jarvis.undo(message.undo)));
+  put(message.id, line);
+  // What waits for their yes stands under the message that asks for it.
+  if (message.question && seen.has(message.question.id)) $('messages').append(seen.get(message.question.id));
+}
+/** Something waits for a yes: a mail that is ready, something risky, what the others would get. Nothing is done before. */
+function ask(question) {
+  const line = el('div', `${question.text} `);
+  for (const [name, value] of Object.entries(question.with)) line.append(el('div', `· ${name}: ${typeof value === 'string' ? value : JSON.stringify(value)}`));
+  if (question.status !== 'open') line.append(el('div', `· ${question.status}. ${question.result}`));
+  else for (const word of question.always ? ['yes', 'no', 'always'] : ['yes', 'no']) line.append(button(word, () => jarvis.answer(question.id, word)));
+  put(question.id, line);
+}
+function put(id, line) {
+  if (seen.has(id)) seen.get(id).replaceWith(line); else $('messages').append(line);
+  seen.set(id, line);
+  return line;
+}
+
+async function draw() {
+  const me = await jarvis.me();
+  $('name').textContent = me.product.name || 'Jarvis';
+  devices.clear();
+  for (const one of me.devices) {
+    const line = el('li', `${one.name}: ${one.online ? 'connected' : 'not connected'} ${JSON.stringify(one.readings)} `, button('Give it back', async () => { await jarvis.giveBack(one.id); await draw(); }));
+    devices.set(one.id, Object.assign(line, { title: one.name }));
+  }
+  $('devices').replaceChildren(...devices.values());
+  // A button for what needs nothing, and one for each value of what needs one of a few.
+  const use = (one, args, text) => button(text, () => (!one.asks || confirm(`${text}?`)) && jarvis.do(one.name, args, { yes: one.asks }));
+  $('can').replaceChildren(...me.can.flatMap((one) => {
+    const [[arg, values] = [], ...more] = Object.entries(one.takes);
+    return !arg ? [use(one, {}, one.about)] : Array.isArray(values) && !more.length ? values.map((value) => use(one, { [arg]: value }, `${one.name}: ${value}`)) : [];
+  }));
+  $('creations').replaceChildren(...me.creations.map((one) => el('li', `${one.name}: ${one.about} ${one.when ?? ''} `,
+    ...(one.by_itself ? [] : [one.on ? button('End', () => jarvis.end(one.key)) : button('Play', () => jarvis.start(one.key)), button('Play out loud', () => talk({ start: one.key }))]),
+    ...(me.sharing ? [one.shared ? button(`Shared (${one.shared}): stop`, async () => { await jarvis.unshare(one.key); await draw(); }) : button('Share', () => jarvis.share(one.key))] : []),
+    button('Remove', () => jarvis.remove(one.key)))));
+  $('accounts').replaceChildren(...me.accounts.map((one) => el('li', `${one.name} ${one.status === 'on' ? '' : '(sign in again)'} `, button('Disconnect', () => jarvis.signOut(one.id)))));
+  $('sharing').hidden = !me.sharing;
+  if (me.sharing) $('shared').replaceChildren(...(await jarvis.shared()).map((one) => el('li', `${one.name}: ${one.about} `, button('Add to mine', async () => { await jarvis.take(one.id); await draw(); }))));
+  $('reports').replaceChildren(...(await jarvis.problems()).map((one) => el('li', `${one.words} ${one.answer ? `→ ${one.answer}` : '(no answer yet)'}`)));
+}
+
+let talking = null;
+async function talk(how) {
+  if (talking) { talking.end(); talking = null; $('talk').textContent = 'Talk'; return; }
+  $('talk').textContent = 'End the talk';
+  try {
+    talking = await jarvis.talk({ ...how, onWords: (from, text) => { $('working').textContent = `${from === 'you' ? 'Me' : $('name').textContent}: ${text}`; }, onEnd: () => { talking = null; $('talk').textContent = 'Talk'; } });
+  } catch (error) { $('talk').textContent = 'Talk'; throw error; }
+}
+
+async function open(user) {
+  jarvis?.close();
+  seen.clear();
+  $('messages').replaceChildren();
+  $('game').hidden = true;
+  jarvis = connect(async () => (await fetch(`/token?user=${encodeURIComponent(user)}`)).text());
+  for (const message of await jarvis.messages()) show(message);
+  for (const question of await jarvis.questions()) ask(question);
+  jarvis.on('connected', () => tried(draw));
+  jarvis.on('now', ({ device, online, readings }) => {
+    const line = devices.get(device);
+    if (line) line.firstChild.textContent = `${line.title}: ${online ? 'connected' : 'not connected'} ${JSON.stringify(readings)} `;
+  });
+  jarvis.on('changed', () => tried(draw));
+  jarvis.on('account', () => tried(draw));
+  jarvis.on('problem', () => tried(draw));
+  jarvis.on('message', ({ message }) => { $('working').textContent = ''; show(message); });
+  jarvis.on('working', ({ on }) => { $('working').textContent = { app: 'It writes your game…', agent: 'It tries it out…' }[on] ?? 'It is busy…'; });
+  jarvis.on('question', ({ question }) => { ask(question); void tried(draw); });
+  jarvis.on('calls', (call) => { $('working').replaceChildren(`${call.name}: it wants to talk to you. `, button('Answer', () => talk({ call }))); });
+  jarvis.on('play', ({ key, name, what, text, options }) => {
+    // Who plays, and their points: for a game of several, on a screen (examples/tv).
+    if (what === 'players') return;
+    $('game').hidden = false;
+    $('gameName').textContent = name;
+    if (what === 'on') $('gameSays').textContent = '';
+    if (what === 'say' || what === 'ask') $('gameSays').append(el('div', text));
+    $('gameAsks').replaceChildren(...(what === 'ask' ? [...options.map((option) => button(option, () => jarvis.say(key, option))), answer(key)] : what === 'off' ? ['It is over.'] : []));
+    void tried(draw);
+  });
+}
+/** Their own words, for a game. */
+function answer(key) {
+  const input = Object.assign(el('input'), { ariaLabel: 'Your answer' });
+  const one = el('form', '', input, el('button', 'Answer'));
+  one.onsubmit = (event) => { event.preventDefault(); void tried(() => jarvis.say(key, input.value)); };
+  return one;
+}
+
+form('add', async ({ code }) => { await jarvis.add(code); await draw(); });
+form('chat', async ({ words }) => {
+  const mine = put('mine', el('div', `Me: ${words}`));
+  $('working').textContent = '…';
+  // Both messages come by `on`, with what it did, on every phone of theirs.
+  try { await jarvis.chat(words, { onText: (text) => { $('working').textContent = text; }, onWorking: (on) => { $('working').textContent = `Working on: ${on}…`; } }); } finally { mine.remove(); seen.delete('mine'); $('working').textContent = ''; }
+});
+form('apps', async ({ words }) => {
+  $('found').replaceChildren(...(await jarvis.apps(words)).slice(0, 8).map((one) => el('li', `${one.name}: ${one.about} `, button('Connect', async () => { window.location = (await jarvis.signIn(one.app, window.location.origin)).url; }))));
+});
+form('report', async ({ words }) => { await jarvis.report(words); await draw(); });
+$('stop').onclick = () => tried(() => jarvis.stop());
+$('talk').onclick = () => tried(() => talk({}));
+$('who').onchange = () => tried(() => open($('who').value));
+
+const back = new URLSearchParams(window.location.search);
+await tried(() => open($('who').value));
+// They come back from the sign-in of an account.
+if (back.get('code')) { history.replaceState(null, '', '/'); await tried(async () => { await jarvis.signedIn(back.get('account'), back.get('code')); await draw(); }); }
+</script>
+</html>

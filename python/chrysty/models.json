@@ -1,0 +1,237 @@
+{
+ "body": {
+  "about": "A body, full",
+  "by": "Google (MediaPipe)",
+  "licence": "Apache 2.0",
+  "files": [
+   [
+    "pose_landmarker_full.task",
+    "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
+    9398198,
+    "4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad"
+   ]
+  ]
+ },
+ "body-lite": {
+  "about": "A body, for a slower board",
+  "by": "Google (MediaPipe)",
+  "licence": "Apache 2.0",
+  "files": [
+   [
+    "pose_landmarker_lite.task",
+    "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+    5777746,
+    "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a"
+   ]
+  ]
+ },
+ "hand": {
+  "about": "Hands",
+  "by": "Google (MediaPipe)",
+  "licence": "Apache 2.0",
+  "files": [
+   [
+    "gesture_recognizer.task",
+    "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
+    8373440,
+    "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482"
+   ]
+  ]
+ },
+ "face": {
+  "about": "A face",
+  "by": "Google (MediaPipe)",
+  "licence": "Apache 2.0",
+  "files": [
+   [
+    "face_landmarker.task",
+    "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+    3758596,
+    "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
+   ]
+  ]
+ },
+ "thing": {
+  "about": "80 things",
+  "by": "YOLOX tiny (Megvii)",
+  "licence": "Apache 2.0",
+  "files": [
+   [
+    "yolox_tiny.onnx",
+    "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_tiny.onnx",
+    20219662,
+    "427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7"
+   ]
+  ]
+ },
+ "thing-fast": {
+  "about": "80 things, on a graphics or an AI chip",
+  "by": "YOLOX s (Megvii)",
+  "licence": "Apache 2.0",
+  "files": [
+   [
+    "yolox_s.onnx",
+    "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_s.onnx",
+    35858002,
+    "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063"
+   ]
+  ]
+ },
+ "word": {
+  "about": "Any word: a name, \"lights off\"",
+  "by": "Next-gen Kaldi (sherpa-onnx), learnt from GigaSpeech",
+  "licence": "Apache 2.0",
+  "files": [
+   [
+    "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2",
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2",
+    17626723,
+    "f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a"
+   ]
+  ]
+ },
+ "sound": {
+  "about": "527 sounds",
+  "by": "CED tiny (Dinkel and others, 2023)",
+  "licence": "Apache 2.0",
+  "files": [
+   [
+    "model.int8.onnx",
+    "https://huggingface.co/k2-fsa/sherpa-onnx-ced-tiny-audio-tagging-2024-04-19/resolve/efe3a5cfad74e56598d855d055006903adc00e38/model.int8.onnx",
+    6133417,
+    "73aa22e783115f6a4ae169b36089907e07d0fd44795595eddea9c1bfc74cc945"
+   ],
+   [
+    "class_labels_indices.csv",
+    "https://huggingface.co/k2-fsa/sherpa-onnx-ced-tiny-audio-tagging-2024-04-19/resolve/efe3a5cfad74e56598d855d055006903adc00e38/class_labels_indices.csv",
+    14675,
+    "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"
+   ]
+  ]
+ },
+ "speech": {
+  "about": "When someone speaks",
+  "by": "Silero VAD",
+  "licence": "MIT",
+  "files": [
+   [
+    "silero_vad.onnx",
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+    643854,
+    "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"
+   ]
+  ]
+ },
+ "hears-english": {
+  "about": "English words, with no cloud",
+  "by": "Moonshine tiny (Useful Sensors)",
+  "licence": "MIT",
+  "files": [
+   [
+    "encoder_model.ort",
+    "https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27/resolve/d1e6c30921780b8508d04b492dfb3ce8a51605d4/encoder_model.ort",
+    13281600,
+    "94e90a4654fc45cdfedb77c4c08e1739f48862998e58fada384b25118134f221"
+   ],
+   [
+    "decoder_model_merged.ort",
+    "https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27/resolve/d1e6c30921780b8508d04b492dfb3ce8a51605d4/decoder_model_merged.ort",
+    30412256,
+    "cf524c4862d36e9e5ab032eddc73637efd822d70e868ac575cf1a46e1e4708a0"
+   ],
+   [
+    "tokens.txt",
+    "https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27/resolve/d1e6c30921780b8508d04b492dfb3ce8a51605d4/tokens.txt",
+    549350,
+    "2870d843e14c1e187bf1913a521562a63b53933814bd7f2145120468f494a049"
+   ]
+  ]
+ },
+ "hears": {
+  "about": "Words in 99 languages, with no cloud",
+  "by": "Whisper base (OpenAI)",
+  "licence": "MIT",
+  "files": [
+   [
+    "base-encoder.int8.onnx",
+    "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/base-encoder.int8.onnx",
+    29120534,
+    "0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11"
+   ],
+   [
+    "base-decoder.int8.onnx",
+    "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/base-decoder.int8.onnx",
+    130672026,
+    "9759d217388a01b3a4c7c15533201067b48ae819c4daafc8624e64b9409dc02d"
+   ],
+   [
+    "base-tokens.txt",
+    "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/base-tokens.txt",
+    816730,
+    "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126"
+   ]
+  ]
+ },
+ "hears-strong": {
+  "about": "Words in 25 languages, with no cloud, for a board with 8 GB",
+  "by": "Parakeet TDT 0.6B v3 (NVIDIA)",
+  "licence": "CC BY 4.0",
+  "files": [
+   [
+    "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
+    488251891,
+    "a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1"
+   ]
+  ]
+ },
+ "speaks": {
+  "about": "A voice in 31 languages, with no cloud",
+  "by": "Supertonic 3 (Supertone)",
+  "licence": "OpenRAIL-M",
+  "files": [
+   [
+    "duration_predictor.int8.onnx",
+    "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/duration_predictor.int8.onnx",
+    3700147,
+    "c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db"
+   ],
+   [
+    "text_encoder.int8.onnx",
+    "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/text_encoder.int8.onnx",
+    36416150,
+    "c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff"
+   ],
+   [
+    "vector_estimator.int8.onnx",
+    "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/vector_estimator.int8.onnx",
+    78400833,
+    "20cd86fa5c6effedfda0e7cffe5b0569ca401c440a0c3a1d72bf39286c0db3fd"
+   ],
+   [
+    "vocoder.int8.onnx",
+    "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/vocoder.int8.onnx",
+    25991073,
+    "e923d60f53f95eb1ce235f1dc33ec56d9c057823c96fa6f8acf98f32b0da6152"
+   ],
+   [
+    "tts.json",
+    "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/tts.json",
+    8253,
+    "42078d3aef1cd43ab43021f3c54f47d2d75ceb4e75f627f118890128b06a0d09"
+   ],
+   [
+    "unicode_indexer.bin",
+    "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/unicode_indexer.bin",
+    262144,
+    "8402ca48e5189a8950138580b0fff64db6f072f24ac07cd54ba8b2fbb9883b30"
+   ],
+   [
+    "voice.bin",
+    "https://huggingface.co/csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/resolve/cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4/voice.bin",
+    517168,
+    "67d5209b0ee8ce6c74105ffbe12fe6a7628aea3b4ba2fcb308a4a67938a93ce8"
+   ]
+  ]
+ }
+}

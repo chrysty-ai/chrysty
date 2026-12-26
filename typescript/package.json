@@ -1,0 +1,30 @@
+{
+  "name": "chrysty",
+  "version": "1.0.0",
+  "description": "Talk to what you built: say what your robot or device can do, and people talk to it.",
+  "license": "MIT",
+  "homepage": "https://intelligence.chrysty.dev",
+  "repository": { "type": "git", "url": "git+https://github.com/chrysty-ai/chrysty.git", "directory": "typescript" },
+  "keywords": ["robot", "toy", "device", "iot", "voice", "ai"],
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "sideEffects": false,
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./app": { "types": "./dist/app.d.ts", "default": "./dist/app.js" },
+    "./qr": { "types": "./dist/qr.d.ts", "default": "./dist/qr.js" },
+    "./server": { "types": "./dist/server.d.ts", "default": "./dist/server.js" }
+  },
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p .",
+    "prepare": "tsc -p .",
+    "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2",
+    "ws": "8.21.0"
+  }
+}

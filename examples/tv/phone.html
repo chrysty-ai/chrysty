@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play</title>
+<!-- What somebody's phone shows: they join the game on the TV, and answer. Who lives there makes a game with a sentence. -->
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; color: #f8f4ee; font: 1.0625rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: radial-gradient(30rem 24rem at 90% -5%, #4a2f3d 0%, transparent 70%), #15141a; }
+  main { max-width: 30rem; min-height: 100vh; margin: auto; padding: 1.5rem 1.25rem 2rem; display: flex; flex-direction: column; }
+  header { display: flex; justify-content: space-between; font-weight: 600; color: #c9c2ba; margin-bottom: auto; }
+  header b { color: #f0b45a; }
+  h1 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.01em; margin: 2rem 0 1.25rem; }
+  p { color: #c9c2ba; margin-bottom: 1rem; }
+  label { display: block; font-weight: 600; margin-bottom: 1rem; }
+  input, textarea { display: block; width: 100%; margin-top: 0.4rem; padding: 0.9rem 1rem; border: 2px solid rgba(255, 255, 255, 0.22); border-radius: 1rem; background: rgba(255, 255, 255, 0.07); color: inherit; font: inherit; font-size: 1.25rem; }
+  textarea { min-height: 7rem; resize: vertical; }
+  input[name=code] { text-transform: uppercase; letter-spacing: 0.3em; font-weight: 700; }
+  button { display: flex; align-items: center; width: 100%; min-height: 4.25rem; padding: 0.75rem 1rem; margin-bottom: 0.75rem; border: 0; border-radius: 1.1rem; color: #fff; font: inherit; font-size: 1.375rem; font-weight: 650; line-height: 1.2; text-align: left; cursor: pointer; }
+  button i { flex: none; width: 2.5rem; line-height: 2.5rem; margin-right: 1rem; border-radius: 0.7rem; background: rgba(0, 0, 0, 0.22); text-align: center; font-style: normal; }
+  button.go { justify-content: center; background: #f8f4ee; color: #15141a; min-height: 3.5rem; border-radius: 9rem; font-size: 1.125rem; }
+  .go + .go, form + .go { background: rgba(255, 255, 255, 0.12); color: inherit; }
+  button:disabled { opacity: 0.5; }
+  input:focus, textarea:focus, button:focus { outline: 3px solid #fff; outline-offset: 2px; }
+  .a0 { background: #c04a60; } .a1 { background: #24816f; } .a2 { background: #a06a0c; } .a3 { background: #426bc2; } .a4 { background: #8651b0; } .a5 { background: #64707d; }
+  [role=alert] { color: #ffb3bd; font-weight: 600; min-height: 1.5rem; }
+</style>
+<body><main><header><span id="name"></span><b id="points"></b></header><div id="page" aria-live="polite"></div><p id="problem" role="alert"></p></main></body>
+<script type="module">
+import { connect, guest } from '/chrysty/app.js';
+
+const given = new URLSearchParams(window.location.search);
+const $ = (id) => document.getElementById(id);
+const el = (tag, name, ...inside) => { const one = document.createElement(tag); if (name) one.className = name; one.append(...inside); return one; };
+const tried = async (run) => { $('problem').textContent = ''; try { return await run(); } catch (error) { $('problem').textContent = error.message; } };
+const button = (name, run, ...inside) => { const one = el('button', name, ...inside); one.type = 'button'; one.onclick = () => tried(run); return one; };
+const page = (...inside) => { $('page').textContent = ''; $('page').append(...inside); };
+const asks = async (path, body) => { const answer = await fetch(path, body && { method: 'POST', body: JSON.stringify(body) }); const words = await answer.text(); if (!answer.ok) throw new Error(words); return words; };
+/** A form: its fields by name, and what its button says. */
+function form(run, says, ...fields) {
+  const one = el('form', '', ...fields.map(([about, name, more]) => el('label', '', about, Object.assign(document.createElement(more.rows ? 'textarea' : 'input'), { name, required: true, autocomplete: 'off', ...more }))), Object.assign(el('button', 'go', says), { type: 'submit' }));
+  one.onsubmit = async (event) => {
+    event.preventDefault();
+    const go = one.querySelector('.go');
+    go.disabled = true;
+    await tried(() => run(Object.fromEntries(new FormData(one))));
+    go.disabled = false;
+  };
+  return one;
+}
+
+// ── A seat in a game: with the code on the TV, and a name ──
+function joining(code = '') {
+  $('name').textContent = '';
+  $('points').textContent = '';
+  page(el('h1', '', 'Join the game'), form(async (fields) => {
+    const token = await asks('/join', { code: fields.code, name: fields.name });
+    localStorage.setItem('name', fields.name);
+    // A reload of this page is the same seat.
+    sessionStorage.setItem('seat', token);
+    sit(token);
+  }, 'Join', ['The code on the TV', 'code', { value: code, maxLength: 5 }], ['Your name', 'name', { value: localStorage.getItem('name') || '', maxLength: 20 }]));
+  const empty = Array.from(document.querySelectorAll('input')).find((one) => !one.value);
+  if (empty) empty.focus();
+}
+function sit(token) {
+  const phone = guest(token);
+  $('name').textContent = phone.name;
+  let mine = '';
+  phone.on((play) => {
+    const { you, options, text } = play;
+    $('points').textContent = you && !play.code ? `${you.points}` : '';
+    if (play.what === 'off') {
+      phone.close();
+      sessionStorage.removeItem('seat');
+      const place = you ? play.players.filter((one) => one.points > you.points).length + 1 : 0;
+      page(el('h1', '', place ? `${play.name}: you are number ${place}` : 'The game is over'), button('go', () => joining(), 'Another game'));
+    } else if (play.code) {
+      page(el('h1', '', 'You are in!'), el('p', '', `Here now: ${play.players.map((one) => one.name).join(', ')}`), button('go', () => phone.begin(), 'We are all here'));
+    } else if (you && you.asked && !you.answered) {
+      const answer = async (words) => { mine = words; await phone.answer(words); };
+      page(el('h1', '', text), ...(options.length ? options.map((option, i) => button(`a${i % 6}`, () => answer(option), el('i', '', 'ABCDEF'[i]), option)) : [form(({ words }) => answer(words), 'Answer', ['Your answer', 'words', {}])]));
+    } else {
+      page(el('h1', '', you && you.answered ? mine : text), el('p', '', you && you.answered ? 'Sent. Look at the TV!' : 'Look at the TV.'));
+    }
+  });
+}
+
+// ── Who lives there: a game of their own ──
+function making() {
+  const jarvis = connect(() => asks(`/token?with=${given.get('with')}`));
+  const wish = () => page(el('h1', '', 'What shall we play?'), form(async ({ words }) => {
+    page(el('h1', '', 'One moment…'), el('p', '', words));
+    try {
+      const { text, play } = await jarvis.chat(words, { onWorking: (on) => { if (on === 'app') $('page').lastChild.textContent = 'Your game is being written, and played once to see that it works.'; } });
+      page(el('h1', '', play ? play.name : 'What shall we play?'), el('p', '', text), ...(play ? [button('go', async () => { await jarvis.start(play.key); await wish(); }, 'Play it on the TV')] : []), button('go', wish, play ? 'Another one' : 'Write again'));
+    } catch (error) { wish(); throw error; }
+  }, 'Make it', ['Say it as you would to a friend', 'words', { rows: 4, placeholder: 'A quiz about space, for four players' }]), button('go', () => joining(), 'Join a game'));
+  wish();
+}
+
+const seat = sessionStorage.getItem('seat');
+if (seat) sit(seat); else if (given.get('with')) making(); else joining(given.get('code') || '');
+</script>
+</html>

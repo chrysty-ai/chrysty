@@ -1,0 +1,12 @@
+{
+  "name": "your-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "server": "node server.mjs",
+    "robot": "node robot.mjs"
+  },
+  "dependencies": {
+    "chrysty": "https://intelligence.chrysty.dev/kit/chrysty-1.0.0.tgz"
+  }
+}
