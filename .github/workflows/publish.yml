@@ -14,13 +14,22 @@ jobs:
 
   number:
     runs-on: ubuntu-latest
+    outputs:
+      on_pypi: ${{ steps.pypi.outputs.has_it }}
     steps:
       - uses: actions/checkout@v7
       - name: The tag is the number of the kits
         run: test "v$(node -p "require('./typescript/package.json').version")" = "$GITHUB_REF_NAME"
+      - name: Does PyPI have it already?
+        id: pypi
+        run: |
+          if curl -sf -o /dev/null "https://pypi.org/pypi/chrysty/${GITHUB_REF_NAME#v}/json"; then
+            echo "has_it=yes" >> "$GITHUB_OUTPUT"
+          fi
 
   python:
     needs: [tests, number]
+    if: needs.number.outputs.on_pypi != 'yes'
     runs-on: ubuntu-latest
     environment: publish
     permissions:
@@ -61,6 +70,7 @@ jobs:
 
   release:
     needs: [python, typescript]
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
