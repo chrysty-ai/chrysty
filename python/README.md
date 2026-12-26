@@ -36,10 +36,10 @@ same computer, it connects by itself.) Then say "Come and help me cook", and it 
 `pip install "chrysty[senses] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"` brings what it hears, speaks and sees with (Python 3.9 or newer). `pip install https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl` alone
 installs nothing else (Python 3.8 or newer).
 
-- [Every word of `Product`](../skills/chrysty/python.md), with a board on a serial port.
-- [Eyes, ears and a voice of its own](../skills/chrysty/senses.md): it counts squats, hears a baby cry and answers to its
+- [Every word of `Product`](https://intelligence.chrysty.dev/docs/python), with a board on a serial port.
+- [Eyes, ears and a voice of its own](https://intelligence.chrysty.dev/docs/senses): it counts squats, hears a baby cry and answers to its
   name, with no internet.
-- [The kit in full](../docs/python.md): `Device`, photos, live talk, cameras, Home Assistant, ROS 2, and the commands
+- [The kit in full](https://github.com/chrysty-ai/chrysty/blob/main/docs/python.md): `Device`, photos, live talk, cameras, Home Assistant, ROS 2, and the commands
   `chrysty start`, `check`, `sim` and `doctor`.
 
 MIT licence. Questions: support@chrysty.dev.

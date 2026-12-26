@@ -26,8 +26,8 @@ same computer, it connects by itself.) Then say "Come and help me cook", and it 
 
 Node 22 or newer. Nothing else is installed with it.
 
-- [Every word of `Product`](../skills/chrysty/typescript.md).
-- [Your own app, and your server](../skills/chrysty/app.md): `chrysty/app` and `chrysty/server`, for the people who buy
+- [Every word of `Product`](https://intelligence.chrysty.dev/docs/typescript).
+- [Your own app, and your server](https://intelligence.chrysty.dev/docs/app): `chrysty/app` and `chrysty/server`, for the people who buy
   your product. With a TV as its screen, too.
 
 MIT licence. Questions: support@chrysty.dev.
