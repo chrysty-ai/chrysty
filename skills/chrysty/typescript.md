@@ -1,6 +1,6 @@
 # Chrysty in TypeScript and JavaScript
 
-`npm install https://intelligence.chrysty.dev/kit/chrysty-1.0.0.tgz`, with Node 22 or newer. Nothing else comes with it.
+`npm install chrysty`, with Node 22 or newer. Nothing else comes with it.
 
 ```ts
 import { Product } from 'chrysty';

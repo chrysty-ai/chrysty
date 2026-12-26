@@ -1,6 +1,6 @@
 // Olive, a kitchen screen with no hardware: its screen is a page on this computer, and it talks through the Studio's page.
 //
-//     npm install https://intelligence.chrysty.dev/kit/chrysty-1.0.0.tgz
+//     npm install chrysty
 //     node --experimental-strip-types olive.ts      then open http://localhost:8090
 //
 // Write in the Studio: "Call it Olive. Every Friday at 5 pm, suggest three dinners for four people, with a picture of each

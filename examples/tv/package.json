@@ -6,6 +6,6 @@
     "start": "node server.mjs"
   },
   "dependencies": {
-    "chrysty": "https://intelligence.chrysty.dev/kit/chrysty-1.0.0.tgz"
+    "chrysty": "^1.0.0"
   }
 }

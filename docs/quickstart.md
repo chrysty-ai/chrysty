@@ -43,7 +43,7 @@ pip install "chrysty[senses] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.
 **TypeScript**
 
 ```bash
-npm install https://intelligence.chrysty.dev/kit/chrysty-1.0.0.tgz
+npm install chrysty
 ```
 
 **C++**

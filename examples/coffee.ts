@@ -1,6 +1,6 @@
 // A coffee machine with no hardware: what it brews is printed here, and it talks through the Studio's page.
 //
-//     npm install https://intelligence.chrysty.dev/kit/chrysty-1.0.0.tgz
+//     npm install chrysty
 //     node --experimental-strip-types coffee.ts
 //
 // Write in the Studio: "When someone puts a cup under it: ask who is there and how they like their coffee, remember it for
