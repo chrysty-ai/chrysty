@@ -4,6 +4,7 @@ downloaded once, the first time it is needed, and checked; from then on it works
 import hashlib
 import json
 import os
+import re
 import tarfile
 import threading
 import urllib.request
@@ -89,8 +90,15 @@ def _unpack(archive, here):
                         out.write(piece)
 
 
+# What a Linux without a desktop lacks, for sound and for pictures.
+PARTS = "sudo apt install libportaudio2 libegl1 libgles2 libgl1 libglib2.0-0"
+
+
 def plain(error):
     """What went wrong, for whoever reads the program's words."""
+    lacks = re.match(r"(lib[^\s:]+\.so[\d.]*): cannot open shared object", str(error))
+    if lacks:
+        return f"this computer needs a few parts of its system, once: {PARTS} (it has no {lacks[1]})"
     if isinstance(error, ImportError):
         return f'{error.name or error} isn\'t installed: pip install "chrysty[senses]>=1"'
     if type(error) in (ValueError, ConnectionError, RuntimeError) and str(error):

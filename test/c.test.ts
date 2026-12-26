@@ -361,6 +361,7 @@ describe('C and C++', { concurrency: 4 }, () => {
     there.noTalk = 'month_limit';
     robot.type('talk');
     await robot.says('chrysty: no talk: the most for this month is reached');
+    await wait(150);  // it says so, and is ready for the next one right after: no finger is that quick
     // Its button may be pressed again at once: it asks a moment later.
     there.noTalk = 'too_soon';
     robot.type('talk');

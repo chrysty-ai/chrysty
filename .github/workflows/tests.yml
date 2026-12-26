@@ -45,7 +45,6 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-24.04, python: '3.9', models: every }
-          - { os: ubuntu-24.04-arm, python: '3.13' }
           - { os: windows-latest, python: '3.14' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -60,11 +59,25 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libportaudio2
+        run: sudo apt-get update && sudo apt-get install -y libportaudio2 libegl1 libgles2 libgl1 libglib2.0-0
       - run: python -m pip install "./python[senses]"
       - if: matrix.models == 'every'
         run: python -c "from chrysty.models import model, models; [model(name) for name in models()]"
       - run: chrysty senses | tee senses.txt && ! grep "not on this board" senses.txt
+
+  # The same on a Raspberry Pi without a desktop: what docs/senses.md tells people to install is enough.
+  senses-pi:
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie-slim
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: apt-get update && apt-get install -y python3-venv libportaudio2 libegl1 libgles2 libgl1 libglib2.0-0
+      - run: python3 -m venv .venv && .venv/bin/pip install "./python[senses]"
+      - run: .venv/bin/chrysty senses | tee senses.txt && ! grep "not on this board" senses.txt
 
   typescript:
     strategy:

@@ -51,7 +51,11 @@ pip install "chrysty[senses-intel]>=1"
 pip install "chrysty[senses-qualcomm]>=1"
 ```
 
-One of them, never two.
+One of them, never two. On a Linux without a desktop, it needs a few parts of the system too:
+
+```bash
+sudo apt install libportaudio2 libegl1 libgles2 libgl1 libglib2.0-0
+```
 
 ## 2. Let it find the quickest way
 

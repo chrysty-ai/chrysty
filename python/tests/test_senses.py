@@ -17,7 +17,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from chrysty.models import models  # noqa: E402
+from chrysty.models import models, plain  # noqa: E402
 from chrysty.notices import notices_from  # noqa: E402
 from chrysty.senses import Senses, signals  # noqa: E402
 from tests import test_product  # noqa: E402
@@ -279,6 +279,11 @@ class SignalsTest(unittest.TestCase):
                 self.assertTrue(words and name == name.lower(), f"{kind}.{name}")
         self.assertEqual(len(about["eyes"]["thing"]["names"]), 80)
         self.assertEqual(len(about["ears"]["sound"]["names"]), 527)
+
+    def test_a_linux_without_a_desktop_is_told_what_to_install(self):
+        for error in (OSError("libEGL.so.1: cannot open shared object file: No such file or directory"), ImportError("libGL.so.1: cannot open shared object file: No such file or directory")):
+            self.assertIn("once: sudo apt install libportaudio2 libegl1 libgles2 libgl1 libglib2.0-0 (it has no libE" if "EGL" in str(error) else "(it has no libGL.so.1)", plain(error))
+        self.assertEqual(plain(ImportError("No module named 'mediapipe'", name="mediapipe")), 'mediapipe isn\'t installed: pip install "chrysty[senses]>=1"')
 
     def test_who_made_each_model_is_said(self):
         page = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "licences.md")

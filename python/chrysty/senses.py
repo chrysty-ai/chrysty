@@ -14,6 +14,7 @@ leaves the product for it: only what was noticed does ("squats: 8").
 
 import argparse
 import collections
+import ctypes
 import json
 import os
 import platform
@@ -489,11 +490,14 @@ def main(argv=None):
 
         if {"body", "hand", "face"} & set(wanted):
             import mediapipe  # noqa: F401
+            if sys.platform == "linux":  # it takes these two at its first look: better known before the models come
+                ctypes.CDLL("libEGL.so.1")
+                ctypes.CDLL("libGLESv2.so.2")
         if {"sound", "word", "speaking", "voice"} & set(wanted):
             import sherpa_onnx  # noqa: F401
         if "thing" in wanted:
             import onnxruntime  # noqa: F401
-    except ImportError as error:
+    except (ImportError, OSError) as error:
         print(plain(error))
         return 1
     needs = {"body": ("body", "body-lite"), "hand": ("hand", "body-lite"), "face": ("face", "body-lite"), "thing": ("thing", *(("thing-fast",) if chips() else ())), "voice": ("speaks",), "speaking": ("speech",), "alone": ()}

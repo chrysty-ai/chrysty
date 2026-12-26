@@ -23,7 +23,8 @@ chrysty senses                 # gets the models, about 220 MB
 ```
 
 `chrysty senses` tries what the board has (its processor, its graphics chip, its AI chip), prints how quick each sense is,
-says in plain words why a chip isn't used, and keeps the quickest way.
+says in plain words why a chip isn't used, and keeps the quickest way. A Linux without a desktop lacks a few parts of its
+system for this: `sudo apt install libportaudio2 libegl1 libgles2 libgl1 libglib2.0-0`.
 
 ## What it notices is never in the code
 
