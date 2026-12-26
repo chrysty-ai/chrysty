@@ -92,6 +92,12 @@ class ProductTest(unittest.TestCase):
         self.line.send({"t": "do", "id": "1", "name": name, "args": args})
         return self.line.next("done")
 
+    def snap(self):
+        """Asks it for a photo: its answer, and the photo."""
+        self.line.send({"t": "do", "id": "1", "name": "snap", "args": {}})
+        done, photo = self.line.each("done", "photo")
+        return done, read_frame(photo[1])
+
     def until(self, what, look, seconds=3):
         end = time.monotonic() + seconds
         while not look():
@@ -386,14 +392,13 @@ class ProductTest(unittest.TestCase):
                          [("snap", False, False), ("drive", None, True)])
         time.sleep(0.1)
         self.assertFalse([one for one in list(self.line.received.queue) if isinstance(one, tuple)], "nobody asked: no photo leaves")
-        self.assertTrue(self.ask("snap")["ok"])
-        header, data = read_frame(self.line.next("photo")[1])
+        done, (header, data) = self.snap()
+        self.assertTrue(done["ok"])
         self.assertEqual((header["type"], bytes(data)), ("image/jpeg", look()))  # still your own function
         # Asked while it drives: the photo doesn't wait for the end of the way.
         self.line.send({"t": "do", "id": "2", "name": "drive", "args": {}})
         self.until("it drives", lambda: self.robot.device._armed())
-        self.assertEqual(self.ask("snap"), {"t": "done", "id": "1", "ok": True, "v": "sent"})
-        self.line.next("photo")
+        self.assertEqual(self.snap()[0], {"t": "done", "id": "1", "ok": True, "v": "sent"})
         stopped.set()
         self.assertEqual(self.line.next("done")["id"], "2")
         for wrong, why in ((None, "its camera gave no photo"), (b"hello, no photo", "can't be sent: a JPEG, a PNG or a WebP")):

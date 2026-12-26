@@ -225,8 +225,9 @@ class OwnTest(test_product.ProductTest):
         with mock.patch.dict(os.environ, {"CHRYSTY_MICROPHONE": heard, "CHRYSTY_SPEAKER": kept, "CHRYSTY_CAMERA": photo}):
             self.robot.sees().hears().speaks()
             self.start()
-        self.assertEqual(self.ask("snap")["v"], "sent")
-        self.assertIn(b" a photo ", self.line.next("photo")[1])
+        done, (_, picture) = self.snap()
+        self.assertEqual(done["v"], "sent")
+        self.assertIn(b" a photo ", bytes(picture))
         self.talks()
         self.until("it is heard", lambda: self.line.sounds and not quiet(self.line.sounds[0]))
         self.line.speak(1, 200)

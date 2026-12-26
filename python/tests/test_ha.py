@@ -257,12 +257,15 @@ class HomeAssistantTest(unittest.TestCase):
         self.keys.cleanup()
 
     def do(self, name, args=None, wait=5):
+        """The command's answer; what came before it is kept in self.before."""
+        self.before = []
         self.line.send({"t": "do", "id": f"ha-{name}-{time.monotonic()}", "name": name, "args": args or {}, "limit": 30, "by": "test"})
         while True:
             message = self.line.next(None, wait)
             self.assertIsNotNone(message, f"{name}: no answer")
             if message.get("t") == "done":
                 return message
+            self.before.append(message)
 
     def test_the_hello_offers_a_command_per_kind(self):
         commands = {command["name"]: command for command in self.hello["commands"]}
@@ -300,7 +303,7 @@ class HomeAssistantTest(unittest.TestCase):
 
     def test_snap_sends_the_camera_s_picture(self):
         self.assertTrue(self.do("snap")["ok"])
-        photo = self.line.next("photo", 5)
+        photo = next((one for one in self.before if one.get("t") == "photo"), None) or self.line.next("photo", 5)
         self.assertIsNotNone(photo)
         self.assertEqual(photo["data"][:3], b"\xff\xd8\xff")
 

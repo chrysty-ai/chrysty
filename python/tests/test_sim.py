@@ -169,7 +169,7 @@ class SimOnLocalLinesTest(unittest.TestCase):
         line.drain()
         done = self.do("fridge", "snap")
         self.assertTrue(done["ok"], done)
-        self.assertIsNotNone(line.next("photo", 5))
+        self.assertTrue(any(one.get("t") == "photo" for one in self.seen) or line.next("photo", 5))
 
     def test_stop_stops_the_rover(self):
         self.world.speed = 1  # a long drive

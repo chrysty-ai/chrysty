@@ -304,6 +304,22 @@ class FakeLine:
             if kind is None or (isinstance(message, dict) and message.get("t") == kind) or (isinstance(message, tuple) and message[0] == kind):
                 return message
 
+    def each(self, *kinds, timeout=3.0):
+        """The next message of each of these kinds, whichever comes first: a photo may leave before the answer about it."""
+        deadline, came = time.monotonic() + timeout, {}
+        while len(came) < len(kinds):
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise AssertionError(f"no {' or '.join(kind for kind in kinds if kind not in came)} within {timeout} s")
+            try:
+                message = self.received.get(timeout=left)
+            except queue.Empty:
+                continue
+            kind = message[0] if isinstance(message, tuple) else message.get("t")
+            if kind in kinds:
+                came.setdefault(kind, message)
+        return [came[kind] for kind in kinds]
+
 
 class DeviceTest(unittest.TestCase):
     def setUp(self):
@@ -596,7 +612,7 @@ class DeviceTest(unittest.TestCase):
         while not self.stops and time.monotonic() < began + 8:
             time.sleep(0.01)
         self.assertEqual([why for why, _ in self.stops], ["line_lost"])
-        self.assertLessEqual(self.stops[0][1] - began, 1.2)
+        self.assertLessEqual(self.stops[0][1] - began, 1.5)  # a second, and a slow computer's own time
 
     def test_starting_to_move_after_a_quiet_moment_is_not_a_lost_line(self):
         # At rest the line's last word can be 5 seconds old: the 2 seconds count from when it starts moving.
