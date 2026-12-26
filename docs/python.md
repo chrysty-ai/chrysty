@@ -20,7 +20,7 @@ that talks with people, Pollen Robotics' Microduck, or a robot with its own MCP 
 ## From pip install: start, check, recipe, find
 
 ```bash
-pip install https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl
+pip install chrysty
 chrysty start
 ```
 

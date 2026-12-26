@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 from chrysty import LineRefused, PairError, Product  # noqa: E402
 from chrysty.product import _plain, _program, _value, key_file, rules_file  # noqa: E402
-from chrysty.protocol import read_frame  # noqa: E402
+from chrysty.protocol import CLOSE_CLAIMED, read_frame  # noqa: E402
 from tests.test_device import KEY, FakeLine  # noqa: E402
 
 
@@ -198,6 +198,24 @@ class ProductTest(unittest.TestCase):
         with self.assertRaisesRegex(PairError, "as many devices as it may have"):
             self.product().start(code="ABC-234", line=self.studio.url)
 
+    def test_one_that_people_buy_shows_its_code_until_somebody_has_it(self):
+        self.line.claim, self.line.unclaimed, shown = "K7Q2-9FM4-X8PD", True, []
+        self.robot.on_unclaimed(shown.append)
+        self.robot.start(wait=False, code="DNQBL-4SP5T-X7K2M-9PQRS", line=self.line.url)
+        self.line.next("hello")
+        self.until("its code", lambda: shown == ["K7Q2-9FM4-X8PD"])
+        self.line.unclaimed = False
+        self.line.send({"t": "bye", "why": "claimed"})
+        self.line.close(self.line.conn, CLOSE_CLAIMED)
+        self.assertTrue(self.robot.device.connected.wait(3), "somebody added it")
+        self.assertEqual(shown, ["K7Q2-9FM4-X8PD", None], "once: its screen shows the code no more")
+        # Its connection comes back: nothing new for its screen.
+        self.robot.device.connected.clear()
+        self.line.next("hello")
+        self.line.close(self.line.conn, 1012)
+        self.assertTrue(self.robot.device.connected.wait(8), "back")
+        self.assertEqual(shown, ["K7Q2-9FM4-X8PD", None])
+
     def test_it_waits_for_a_studio_that_opens_later_and_says_it_once(self):
         port = int(self.studio.url.rsplit(":", 1)[1])
         self.studio.stop()
@@ -333,7 +351,7 @@ class ProductTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "wait=False"):
                 self.robot.start(studio=self.studio.url)
             self.robot.start(wait=False, studio=self.studio.url)
-            answer = await asyncio.to_thread(lambda: (self.line.next("hello"), self.robot.device.connected.wait(3), self.ask("step"))[-1])
+            answer = await asyncio.get_running_loop().run_in_executor(None, lambda: (self.line.next("hello"), self.robot.device.connected.wait(3), self.ask("step"))[-1])
             self.assertTrue(answer["ok"], answer)
             self.assertIs(seen[0], asyncio.get_running_loop())
 

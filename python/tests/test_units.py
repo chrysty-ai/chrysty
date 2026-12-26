@@ -119,7 +119,7 @@ class UnitTest(unittest.TestCase):
         self.assertFalse(device.unclaimed)
         self.assertEqual(self.line.connections, 2)
         self.assertTrue(os.path.exists(self.key_file))
-        self.assertEqual(shown, [CLAIM, None], "its screen shows the code no more")
+        self.assertEqual(shown, [CLAIM], "only ever its code: a Product is told None too")
 
     def test_given_back_it_keeps_its_key_and_waits_for_the_next_owner(self):
         self.make_unit()
@@ -133,7 +133,7 @@ class UnitTest(unittest.TestCase):
         self.line.unclaimed = True
         self.line.send({"t": "bye", "why": "released"})
         self.line.close(self.line.conn, p.CLOSE_RELEASED)
-        self.assertTrue(wait_for(lambda: shown == [None, CLAIM]), "back, waiting, its code shown again")
+        self.assertTrue(wait_for(lambda: shown == [CLAIM]), "back, waiting, its code shown again")
         self.assertIsNone(device.failure)
         self.assertTrue(os.path.exists(self.key_file), "a unit keeps its key")
         self.assertEqual(claim_code(self.key_file), CLAIM)
@@ -268,8 +268,17 @@ class UnitTest(unittest.TestCase):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
             self.assertEqual(unit_mode.main(["--factory", FACTORY, "--name", "Bolt", "--line", self.line.url, "--key-file", self.key_file]), 2)
-        self.assertIn("as many devices as it may have", err.getvalue())
+        self.assertIn("this product has made all the units it may", err.getvalue())
         self.assertFalse(os.path.exists(self.key_file))
+
+    def test_a_wrong_factory_code_says_what_it_is(self):
+        self.line.bad_codes = [FACTORY, "K7Q-29F"]
+        for code, says in ((FACTORY, "the factory code didn't work: make a new one in the app"),
+                           ("K7Q-29F", "the code didn't work: it works once and for 10 minutes. Get a new one in the app")):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(unit_mode.main(["--factory", code, "--name", "Bolt", "--line", self.line.url, "--key-file", self.key_file]), 2)
+            self.assertIn(says, err.getvalue())
 
     def test_no_key_and_no_factory_code(self):
         err = io.StringIO()

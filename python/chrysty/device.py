@@ -369,8 +369,10 @@ def open_url(request, timeout):
 MANY = "Many products connect from here right now"  # 429: a school with thirty toys behind one address
 
 
-def ask_key(line, code, name, about="", lib=LIB, where="the app"):
-    """What the line answers a pairing code with (POST /v1/pair): its `key`. `where` people get another code."""
+def ask_key(line, code, name, about="", lib=LIB, studio=False):
+    """What the line answers a pairing code with (POST /v1/pair): its `key`. `studio`: the code came from there (a
+    Product's), not from the app (a Device's)."""
+    where = "the Studio" if studio else "the app"
     body = json.dumps({"code": code, "name": name, "lib": lib, "about": about}).encode()
     request = urllib.request.Request(f"{line}/v1/pair", data=body, method="POST", headers=line_headers())
     try:
@@ -382,11 +384,12 @@ def ask_key(line, code, name, about="", lib=LIB, where="the app"):
         except Exception:
             why = ""
         if why == "bad_code":
-            if len(re.sub(r"[^A-Za-z0-9]", "", code)) > 12:  # a device key has 20 letters, a code has six
-                raise PairError(f"the device key didn't work: make a new one in {where}") from None
+            if len(re.sub(r"[^A-Za-z0-9]", "", code)) > 12:  # the one that goes into every device has 20 letters, a code six
+                raise PairError(f"the {'device key' if studio else 'factory code'} didn't work: make a new one in {where}") from None
             raise PairError(f"the code didn't work: it works once and for 10 minutes. Get a new one in {where}") from None
         if why == "full":
-            raise PairError("This product has as many devices as it may have now. Its maker can add credit in the Studio, or write to support@chrysty.dev.") from None
+            raise PairError("This product has as many devices as it may have now. Its maker can add credit in the Studio, or "
+                            "write to support@chrysty.dev." if studio else "this product has made all the units it may") from None
         if error.code == 429:
             raise ConnectionError(MANY) from None
         raise ConnectionError(f"the line answered {error.code} {why}".strip()) from None
@@ -450,6 +453,8 @@ def _reset_with(line, key, timeout):
 
 
 class Device:
+    _tells_claimed = False  # a Product's on_unclaimed is called with None too, once somebody has it
+
     def __init__(self, code=None, name="Device", line=None, key_file=None, about="", stop_after=None, log=None, talk=None,
                  speaker=True, live=False):
         # CHRYSTY_CODE: the pairing code from the environment (a container, `chrysty start`, `chrysty check`).
@@ -641,7 +646,7 @@ class Device:
 
     def on_unclaimed(self, fn):
         """`fn(claim_code)` when nobody has claimed this unit yet (new, or given back): show the code on its
-        screen, so its next owner can add it. `fn(None)` when someone has it: it connects as their device (`connected`)."""
+        screen, so its next owner can add it. Once someone has, it connects as their device (`connected`)."""
         self._on_unclaimed.append(fn)
         return fn
 
@@ -1142,6 +1147,8 @@ class Device:
         if code == self._claim_shown:
             return
         self._claim_shown = code
+        if code is None and not self._tells_claimed:
+            return
         for fn in list(self._on_unclaimed):
             try:
                 fn(code)

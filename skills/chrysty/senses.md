@@ -18,7 +18,7 @@ robot.senses(camera=0, microphone=True, speaker=True)
 Once, on the device's own computer:
 
 ```bash
-pip install "chrysty[senses] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
+pip install -U "chrysty[senses]"
 chrysty senses                 # gets the models, about 220 MB
 ```
 

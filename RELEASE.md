@@ -2,7 +2,7 @@
 
 One number for every kit: Python, TypeScript, C, C++ and Arduino. A change in one of them is a new version of all.
 
-## 1.0.0 (not published yet)
+## 1.0.0
 
 The first version for everybody. A few lines connect what you built, and people talk to it.
 
@@ -26,8 +26,9 @@ The first version for everybody. A few lines connect what you built, and people 
   your board.
 - `chrysty.server`, for the server of your own app. `example` makes a signed event like ours, to try your webhook on your own
   computer.
-- `Device`, its commands and its bridges are as in 0.1.2. Two things are new: a command with `beside=True` runs beside the
-  others, and a photo of more than 70 KB arrives on a slow connection too.
+- `Device`, `chrysty start` and the bridges connect to the chrysty app as in 0.1.2, and your program stays as it is. Three
+  things are better: a command with `beside=True` runs beside the others, a photo of more than 70 KB arrives on a slow
+  connection too, and what begins to move after a quiet moment is no longer stopped too early.
 
 ### TypeScript and JavaScript
 

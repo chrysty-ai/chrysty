@@ -37,7 +37,7 @@ On the computer in your device, in the folder of its program:
 **Python**
 
 ```bash
-pip install "chrysty[senses] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
+pip install -U "chrysty[senses]"
 ```
 
 **TypeScript**

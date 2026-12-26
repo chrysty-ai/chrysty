@@ -450,6 +450,8 @@ class _Look:
 class _Body(Device):
     """The product's end of the line: where its key comes from, and the name it has in the Studio."""
 
+    _tells_claimed = True
+
     def __init__(self, about, log, program):
         self.program = _program(program)
         super().__init__(name="Product", about=str(about), key_file=key_file(self.program), log=log, line=ONLINE)
@@ -494,7 +496,7 @@ class _Body(Device):
             try:
                 given = self.code or self._typed
                 line, code = (self._first_line, given) if given else ask_studio(self.studio, self.program, self.about)
-                answer = ask_key(line, code, self.name, self.about, where="the Studio")
+                answer = ask_key(line, code, self.name, self.about, studio=True)
                 kept = {"line": line, "key": answer["key"]}
                 if answer.get("unit") and answer.get("claim"):
                     kept["claim"] = answer["claim"]
@@ -607,12 +609,6 @@ class _Body(Device):
             self._lost = 0
         if message.get("t") == "unclaimed":
             self._forget_rules()  # what the last one made it do by itself is theirs
-        if message.get("t") == "welcome" and self.claim:
-            for show in list(self._on_unclaimed):
-                try:
-                    show(None)
-                except Exception as error:  # the maker's own code
-                    self._log(f"on_unclaimed: {error}")
         if message.get("t") == "rules":
             self._by_itself(message)
             try:

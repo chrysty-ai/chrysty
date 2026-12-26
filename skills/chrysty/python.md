@@ -1,7 +1,7 @@
 # Chrysty in Python
 
-`pip install "chrysty[senses] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"`, with Python 3.9 or newer: the kit, and what it hears, speaks and sees with on a computer.
-It needs none of the three, or this can't be installed on its board? `pip install https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl`, with Python 3.8 or newer. Then
+`pip install -U "chrysty[senses]"`, with Python 3.9 or newer: the kit, and what it hears, speaks and sees with on a computer.
+It needs none of the three, or this can't be installed on its board? `pip install -U chrysty`, with Python 3.8 or newer. Then
 nothing else comes with it.
 
 ```python
@@ -109,7 +109,7 @@ button.when_pressed = robot.talk  # or a wake word that it has already
   `does` is `idle`, `listening`, `thinking` or `speaking`. `feels` is `neutral`, `happy`, `laughing`, `loving`, `sad`,
   `angry`, `surprised`, `confused`, `sleepy` or `winking`.
 - **`robot.hears(interrupt=True)`**: for a microphone that takes its own voice out of what it hears. People can speak over it.
-- **With `pip install https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl` alone** it talks too, by Enter or `talk()`: `arecord` and `aplay` on Linux
+- **With `pip install chrysty` alone** it talks too, by Enter or `talk()`: `arecord` and `aplay` on Linux
   (`sudo apt install alsa-utils`), SoX on a Mac or on Windows; a photo with `rpicam-jpeg` or `ffmpeg`.
 
 ## A board

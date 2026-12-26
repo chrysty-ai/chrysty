@@ -132,7 +132,7 @@ The device keeps it and follows it, with no internet too. A rule uses only what 
 ## On-device detection
 
 "Count my squats out loud", "when the baby cries, tell me": in Python on a Raspberry Pi 5, a Jetson or a computer, its
-`sees()` and its `hears()` are enough, with `pip install "chrysty[senses] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"`. It happens on the device itself, with no
+`sees()` and its `hears()` are enough, with `pip install "chrysty[senses]"`. It happens on the device itself, with no
 internet. Never write such a thing in the code: the builder writes the wish to the chat. [That page](senses.md) has more.
 
 ## Their safety checks

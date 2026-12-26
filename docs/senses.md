@@ -24,31 +24,31 @@ Once, on the device's own computer:
 **Any board**
 
 ```bash
-pip install "chrysty[senses] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
+pip install -U "chrysty[senses]"
 ```
 
 **NVIDIA**
 
 ```bash
-pip install "chrysty[senses-nvidia] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
+pip install -U "chrysty[senses-nvidia]"
 ```
 
 **Windows graphics**
 
 ```bash
-pip install "chrysty[senses-directml] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
+pip install -U "chrysty[senses-directml]"
 ```
 
 **Intel**
 
 ```bash
-pip install "chrysty[senses-intel] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
+pip install -U "chrysty[senses-intel]"
 ```
 
 **Qualcomm**
 
 ```bash
-pip install "chrysty[senses-qualcomm] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
+pip install -U "chrysty[senses-qualcomm]"
 ```
 
 One of them, never two.

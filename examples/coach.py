@@ -1,6 +1,6 @@
 """A gym robot that sees you, hears you and talks, also with the Wi-Fi off. Python 3.9 or newer.
 
-    pip install "chrysty[senses] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
+    pip install -U "chrysty[senses]"
     chrysty senses                  # once: gets the models, and keeps the quickest way this board has
     python coach.py
 
