@@ -8,7 +8,7 @@ Then ask in the Studio's chat: "Count my squats out loud", "When someone falls a
 baby". An AI writes once what to look for (notices.py), and from then on it works with no internet. No picture and no sound
 leaves the product for it: only what was noticed does ("squats: 8").
 
-    pip install "chrysty[senses]"
+    pip install "chrysty[senses]>=1"
     chrysty senses                  # on the board: gets the models, tries each way it has, and keeps the quickest
 """
 

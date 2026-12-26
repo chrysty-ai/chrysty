@@ -13,6 +13,7 @@ What you see, why, and what to do. Your program says in the terminal what is wro
 | "This program is new here" | Its project was deleted in the Studio, or its key was ended. It connects anew |
 | An `https` line needs OpenSSL (C and C++) | `sudo apt install openssl`, or `brew install openssl`. Windows needs nothing |
 | `externally-managed-environment` (Raspberry Pi) | Python wants an environment: [the three lines](boards.md#a-raspberry-pi-or-a-jetson) |
+| `No matching distribution found`, while pip installs it | This computer can't have [on-device detection](senses.md): a 32-bit system, a Mac with an Intel chip, or a Python that is very old or very new. All the rest works there: `pip install "chrysty>=1"` |
 
 ## It doesn't hear, or nobody hears it
 

@@ -66,7 +66,7 @@ class OwnTest(test_product.ProductTest):
         self.line.no_talk = []
 
     def no_program(self, which, **more):
-        raise ValueError('for the one of this computer: pip install "chrysty[senses]". Or give your own function')
+        raise ValueError('for the one of this computer: pip install "chrysty[senses]>=1". Or give your own function')
 
     def start(self, robot=None, **how):
         hello = super().start(robot, **how)
@@ -212,7 +212,7 @@ class OwnTest(test_product.ProductTest):
         self.start()
         self.assertTrue(any("By its name, too: pip install" in one for one in self.said))
         self.robot.talk()
-        self.until("what to do", lambda: any("it can't hear" in one and 'pip install "chrysty[senses]"' in one for one in self.said))
+        self.until("what to do", lambda: any("it can't hear" in one and 'pip install "chrysty[senses]>=1"' in one for one in self.said))
         self.until("it is over", lambda: self.robot.device._live_talk is None)
 
     def test_files_in_the_place_of_its_parts(self):

@@ -33,7 +33,7 @@ robot.start()
 Its first start asks for a code: [the Studio](https://intelligence.chrysty.dev/studio) shows it. (With a Studio on the
 same computer, it connects by itself.) Then say "Come and help me cook", and it drives to the kitchen.
 
-`pip install -U "chrysty[senses]"` brings what it hears, speaks and sees with (Python 3.9 or newer). `pip install chrysty` alone
+`pip install "chrysty[senses]>=1"` brings what it hears, speaks and sees with (Python 3.9 or newer). `pip install "chrysty>=1"`
 installs nothing else (Python 3.8 or newer).
 
 - [Every word of `Product`](https://intelligence.chrysty.dev/docs/python), with a board on a serial port.

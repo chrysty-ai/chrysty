@@ -92,7 +92,7 @@ def _unpack(archive, here):
 def plain(error):
     """What went wrong, for whoever reads the program's words."""
     if isinstance(error, ImportError):
-        return f'{error.name or error} isn\'t installed: pip install "chrysty[senses]"'
+        return f'{error.name or error} isn\'t installed: pip install "chrysty[senses]>=1"'
     if type(error) in (ValueError, ConnectionError, RuntimeError) and str(error):
         return str(error)
     return f"{type(error).__name__}: {error}"

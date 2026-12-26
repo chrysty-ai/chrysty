@@ -37,7 +37,7 @@ On the computer in your device, in the folder of its program:
 **Python**
 
 ```bash
-pip install -U "chrysty[senses]"
+pip install "chrysty[senses]>=1"
 ```
 
 **TypeScript**

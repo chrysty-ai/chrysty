@@ -34,13 +34,14 @@ Changelog = "https://intelligence.chrysty.dev/docs/changelog"
 photos = ["Pillow>=9"]
 ble = ["bleak>=0.21"]
 usb = ["pyserial>=3.5"]
-# What it notices by itself, and its own voice (Python 3.9 or newer). Their licences: chrysty/models.json.
-senses = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime>=1.22"]
+# What it notices by itself, and its own voice (Python 3.9 or newer; the last ONNX Runtime for 3.9 is 1.19). Their licences:
+# chrysty/models.json.
+senses = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime>=1.19"]
 # The same, for a board whose chip is made for it: one of these in place of "senses".
-senses-nvidia = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime-gpu>=1.22"]
-senses-directml = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime-directml>=1.22"]
-senses-qualcomm = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime>=1.22", "onnxruntime-qnn>=2.0"]
-senses-intel = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime-openvino>=1.22"]
+senses-nvidia = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime-gpu>=1.19"]
+senses-directml = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime-directml>=1.19"]
+senses-qualcomm = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime>=1.19", "onnxruntime-qnn>=2.0"]
+senses-intel = ["mediapipe>=1.5", "sherpa-onnx>=2.0", "sentencepiece>=0.2", "sounddevice>=0.5", "livekit>=1.4", "onnxruntime-openvino>=1.19"]
 
 # `chrysty start`, `chrysty check`, `chrysty recipe`, `chrysty sim`… (python -m chrysty … works the same)
 [project.scripts]

@@ -15,7 +15,7 @@ robot.speaks()
 
 > [!NOTE]
 > This part is in Python (3.9 or newer), on a computer: a Raspberry Pi 5, an NVIDIA Jetson, a mini PC, a laptop. Not on an
-> ESP32 or an Arduino, and not in the other languages yet.
+> ESP32 or an Arduino, not on a Mac with an Intel chip, and not in the other languages yet.
 
 ## 1. Install it on your board
 
@@ -24,31 +24,31 @@ Once, on the device's own computer:
 **Any board**
 
 ```bash
-pip install -U "chrysty[senses]"
+pip install "chrysty[senses]>=1"
 ```
 
 **NVIDIA**
 
 ```bash
-pip install -U "chrysty[senses-nvidia]"
+pip install "chrysty[senses-nvidia]>=1"
 ```
 
 **Windows graphics**
 
 ```bash
-pip install -U "chrysty[senses-directml]"
+pip install "chrysty[senses-directml]>=1"
 ```
 
 **Intel**
 
 ```bash
-pip install -U "chrysty[senses-intel]"
+pip install "chrysty[senses-intel]>=1"
 ```
 
 **Qualcomm**
 
 ```bash
-pip install -U "chrysty[senses-qualcomm]"
+pip install "chrysty[senses-qualcomm]>=1"
 ```
 
 One of them, never two.

@@ -1,6 +1,6 @@
 """Reachy Mini, the small robot by Pollen Robotics, or its simulator: a robot that somebody else made.
 
-    pip install -U chrysty pillow "reachy-mini[mujoco]"
+    pip install "chrysty>=1" pillow "reachy-mini[mujoco]"
     reachy-mini-daemon --sim        # its simulator, in a window. With the robot itself: nothing to start
     python reachy.py
 

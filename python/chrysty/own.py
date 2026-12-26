@@ -159,7 +159,7 @@ def sound_card():
     return sounddevice
 
 
-def _started(which, help='for the one of this computer: pip install "chrysty[senses]". Or give your own function', **more):
+def _started(which, help='for the one of this computer: pip install "chrysty[senses]>=1". Or give your own function', **more):
     """The first of these programs that is on this computer."""
     for command in which:
         if shutil.which(command[0]):
@@ -379,7 +379,7 @@ class Own:
         """What its builder wants noticed: for that, it needs its senses."""
         if message.get("notices") and not self._blind:
             self._blind = True
-            self._body._log('it can\'t notice things by itself yet: pip install "chrysty[senses]"')
+            self._body._log('it can\'t notice things by itself yet: pip install "chrysty[senses]>=1"')
 
     def talk(self, address="", before=()):
         with self._body._wake:

@@ -254,7 +254,7 @@ def _canceller(log):
 
         return Echo(rtc, RATE, VOICE_RATE)
     except (ImportError, OSError, ValueError):
-        log('it doesn\'t listen while it speaks. For that: pip install "chrysty[senses]"')
+        log('it doesn\'t listen while it speaks. For that: pip install "chrysty[senses]>=1"')
         return None
 
 

@@ -32,7 +32,7 @@ to its first start:
 
 ```bash
 python3 -m venv --system-site-packages .venv
-.venv/bin/pip install -U "chrysty[senses]"
+.venv/bin/pip install "chrysty[senses]>=1"
 CHRYSTY_CODE=YOUR-CODE .venv/bin/python robot.py
 ```
 

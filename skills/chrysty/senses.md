@@ -18,7 +18,7 @@ robot.senses(camera=0, microphone=True, speaker=True)
 Once, on the device's own computer:
 
 ```bash
-pip install -U "chrysty[senses]"
+pip install "chrysty[senses]>=1"
 chrysty senses                 # gets the models, about 220 MB
 ```
 
@@ -95,13 +95,13 @@ says that it can't until the internet is back.
 
 | The board | Install |
 | --- | --- |
-| A Raspberry Pi 5, a laptop, a mini PC, a Mac | `chrysty[senses]` |
-| NVIDIA: a Jetson with JetPack 7, a PC with a graphics card | `chrysty[senses-nvidia]` |
-| Windows, with any graphics card | `chrysty[senses-directml]` |
-| Intel | `chrysty[senses-intel]` |
-| Qualcomm | `chrysty[senses-qualcomm]` |
+| A Raspberry Pi 5, a laptop, a mini PC, a Mac | `"chrysty[senses]>=1"` |
+| NVIDIA: a Jetson with JetPack 7, a PC with a graphics card | `"chrysty[senses-nvidia]>=1"` |
+| Windows, with any graphics card | `"chrysty[senses-directml]>=1"` |
+| Intel | `"chrysty[senses-intel]>=1"` |
+| Qualcomm | `"chrysty[senses-qualcomm]>=1"` |
 
-One of them, never two: they take each other's place. An older NVIDIA driver (CUDA 12) needs one line more:
+One of them, never two: they take each other's place. Leave `>=1` there: without it pip may take a kit from before `Product`. An older NVIDIA driver (CUDA 12) needs one line more:
 `pip install "onnxruntime-gpu[cuda,cudnn]==1.26.*"`.
 
 Measured by `chrysty senses` on the processor of a laptop (AMD Ryzen 5 5600H): a body 32 looks a second, a face 56, hands

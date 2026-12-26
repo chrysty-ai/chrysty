@@ -211,7 +211,7 @@ class Product:
     def senses(self, camera=None, microphone=None, speaker=None, voice: int = 0, called=True, offline=False):
         """What it notices by itself, with no internet: a body, hands, a face, things, sounds, any word you say. Then ask in
         the Studio's chat: "Count my squats out loud", "When someone falls asleep, turn the light off". Python 3.9 or newer,
-        with: pip install "chrysty[senses]". On the board itself, once: chrysty senses.
+        with: pip install "chrysty[senses]>=1". On the board itself, once: chrysty senses.
 
         `camera`: its number (0), "pi", an address, a film, or your function that returns the newest picture: the bytes of
         a JPEG or a PNG, or as OpenCV has it.
@@ -378,7 +378,7 @@ class Product:
             return None
         body.senses = own.Own(self, hears, speaks, self._interrupt)
         if body.senses.talks:
-            body._log('people talk with it when its button is pressed. By its name, too: pip install "chrysty[senses]"')
+            body._log('people talk with it when its button is pressed. By its name, too: pip install "chrysty[senses]>=1"')
         return None
 
     def _keys(self):
@@ -661,7 +661,7 @@ class _Body(Device):
 
 
 def _has_senses():
-    """pip install "chrysty[senses]": all of it is here."""
+    """pip install "chrysty[senses]>=1": all of it is here."""
     return all(importlib.util.find_spec(one) for one in ("numpy", "cv2", "mediapipe", "sherpa_onnx", "sounddevice"))
 
 

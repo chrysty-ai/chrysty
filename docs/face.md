@@ -244,8 +244,8 @@ C++ and C use programs that a computer has already, or gets in one line:
 | macOS | `brew install sox` | `brew install ffmpeg` |
 | Windows | SoX | FFmpeg, and the name of your camera in `CHRYSTY_CAMERA` |
 
-`chrysty[senses]` can't be installed on your board? Install `chrysty` alone. It talks too, with these same programs: by Enter
-or a button, not by its name.
+`chrysty[senses]` can't be installed on your board? `pip install "chrysty>=1"` can. It talks too, with these same programs: by
+Enter or a button, not by its name.
 
 Its face is a window on a computer, and the whole screen on a small board, with a desktop or without one. On Linux, Python
 needs `sudo apt install python3-tk` for a window, and TypeScript a browser: Chromium, Chrome or Edge.
