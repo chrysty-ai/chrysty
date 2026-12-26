@@ -254,11 +254,15 @@ needs `sudo apt install python3-tk` for a window, and TypeScript a browser: Chro
 
 Four settings take the place of a part, and your code stays as it is: a file, the name of another one, or `off`.
 
-```bash Linux, macOS
+**Linux, macOS**
+
+```bash
 CHRYSTY_MICROPHONE=hello.wav CHRYSTY_SPEAKER=said.wav python3 robot.py
 ```
 
-```bash Windows
+**Windows**
+
+```bash
 $env:CHRYSTY_MICROPHONE = "hello.wav"; $env:CHRYSTY_SPEAKER = "said.wav"
 python robot.py
 ```

@@ -21,23 +21,33 @@ robot.speaks()
 
 Once, on the device's own computer:
 
-```bash Any board
+**Any board**
+
+```bash
 pip install "chrysty[senses] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
 ```
 
-```bash NVIDIA
+**NVIDIA**
+
+```bash
 pip install "chrysty[senses-nvidia] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
 ```
 
-```bash Windows graphics
+**Windows graphics**
+
+```bash
 pip install "chrysty[senses-directml] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
 ```
 
-```bash Intel
+**Intel**
+
+```bash
 pip install "chrysty[senses-intel] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
 ```
 
-```bash Qualcomm
+**Qualcomm**
+
+```bash
 pip install "chrysty[senses-qualcomm] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
 ```
 

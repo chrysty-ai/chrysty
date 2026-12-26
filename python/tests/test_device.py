@@ -78,9 +78,10 @@ class FakeLine:
             pass
         if self.conn:
             try:
-                self.conn.close()
+                self.conn.shutdown(socket.SHUT_RDWR)  # on Linux, close() alone waits for the thread that still reads there
             except OSError:
                 pass
+            self.conn.close()
 
     def _accept(self):
         while not self.done:
@@ -193,6 +194,7 @@ class FakeLine:
 
     @staticmethod
     def _opened(conn, headers, more=""):
+        conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)  # as the real line: a small piece goes out at once
         accept = base64.b64encode(hashlib.sha1((headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
         conn.sendall(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                       f"Sec-WebSocket-Accept: {accept}\r\n{more}\r\n").encode())

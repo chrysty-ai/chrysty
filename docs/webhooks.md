@@ -6,11 +6,15 @@ Your app is closed, and an agent has something to say? Chrysty tells your server
 
 In the Studio, under **Webhooks**. Or from your code:
 
-```js Node.js
+**Node.js**
+
+```js
 const secret = await chrysty.listen('https://jarvis.example/chrysty');
 ```
 
-```python Python
+**Python**
+
+```python
 url = "https://jarvis.example/chrysty"
 secret = chrysty.ask("PUT", "/v1/webhook", {"url": url})["secret"]
 ```
@@ -19,7 +23,9 @@ It gives a secret, once. Keep it on your server as `CHRYSTY_WEBHOOK_SECRET`.
 
 ## 2. Hear what happens
 
-```js Node.js
+**Node.js**
+
+```js
 app.post('/chrysty', express.raw({ type: '*/*' }), (req, res) => {
   // It throws when this isn't from Chrysty.
   const { type, data } = chrysty.event(req.body, req.headers);
@@ -29,7 +35,9 @@ app.post('/chrysty', express.raw({ type: '*/*' }), (req, res) => {
 });
 ```
 
-```python Python
+**Python**
+
+```python
 @app.post("/chrysty")
 def chrysty_event():
     # It raises when this isn't from Chrysty.
@@ -67,14 +75,18 @@ days. Under **Webhooks** you see how the last ones went.
 Chrysty can't reach `localhost`. `example` makes an event like ours, signed with your own secret. Any secret will do for
 this, the same on both sides: `CHRYSTY_WEBHOOK_SECRET=whsec_dHJ5`.
 
-```js Node.js
+**Node.js**
+
+```js
 const event = { user: 'u_123', text: 'May I open the front door?' };
 const { body, headers } = chrysty.example('question', event);
 
 await fetch('http://localhost:3000/chrysty', { method: 'POST', body, headers });
 ```
 
-```python Python
+**Python**
+
+```python
 event = {"user": "u_123", "text": "May I open the front door?"}
 body, headers = chrysty.example("question", event)
 

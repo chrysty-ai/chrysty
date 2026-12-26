@@ -163,6 +163,7 @@ class ProductTest(unittest.TestCase):
         for status, says in ((429, "Many products connect from here right now. Trying again…"), (503, "the line answered 503 slow_down. Trying again…")):
             class Busy(http.server.BaseHTTPRequestHandler):
                 def do_POST(self):
+                    self.rfile.read(int(self.headers["Content-Length"]))  # its answer may be lost otherwise
                     self.send_response(status)
                     self.end_headers()
                     self.wfile.write(b'{"ok": false, "error": "slow_down"}')
@@ -502,6 +503,7 @@ class ProductTest(unittest.TestCase):
         self.rules(self.COLD, {**self.COLD, "id": "drive", "can": "drive", "args": {"room": "kitchen"}})
         self.until("its rules, kept", lambda: os.path.exists(rules_file(key_file(_program(None)))))
         self.line.stop()
+        self.until("it knows that its line is gone", lambda: not self.robot.connected)
         now["temperature"] = 17
         self.until("the heating", lambda: ran)
         time.sleep(0.5)

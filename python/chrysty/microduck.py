@@ -574,7 +574,7 @@ def main(argv=None):
         duck.offer()
         say(f"microduck: walking network {duck.walk_policy or '(none)'}; moves: {', '.join(duck.skills) or '(none)'}")
         device.start()
-        health_at = 0.0
+        health_at = -HEALTH_EVERY  # at once: a clock may begin at zero
         while not device._closed.is_set():
             if control.closed.is_set():  # robotd went away (an update restarts it): connect again
                 try:

@@ -67,6 +67,9 @@ export class Talk {
   #queue: { sound: Int16Array; note?: true }[] = [];
   #playing = false;
   #held = false;
+  /** Sentences, by their number: the newest one that came, and the last one that its button stopped. */
+  #newest = 0;
+  #stopped = 0;
   /** What its loudspeaker was given is heard until then; and its voice until then. */
   #until = 0;
   #voice = 0;
@@ -92,6 +95,9 @@ export class Talk {
     socket.binaryType = 'arraybuffer';
     socket.onmessage = ({ data }) => {
       if (typeof data === 'string') return this.#news(data);
+      const sentence = new DataView(data as ArrayBuffer).getUint32(0, true);
+      this.#newest = Math.max(this.#newest, sentence);
+      if (sentence <= this.#stopped) return; // it was still on its way
       this.#queue.push({ sound: new Int16Array((data as ArrayBuffer).slice(8)) });
       void this.#plays();
     };
@@ -102,6 +108,7 @@ export class Talk {
   /** Its button: it stops speaking, and listens. While it listens: the talk is over. */
   press(): void {
     if (!this.#ready || !this.#loud) return this.end();
+    this.#stopped = this.#newest;
     this.#cut();
     this.#socket?.send('{"t":"cut"}');
   }

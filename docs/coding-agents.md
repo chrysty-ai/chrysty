@@ -6,18 +6,24 @@ Claude Code, Codex or Cursor reads our guide, adds the kit to your code, and tri
 
 In the Playground, open **Code**, then **Coding agent**, and press **Create key**. You get this, with your key in it:
 
-```bash Claude Code
+**Claude Code**
+
+```bash
 claude mcp add --transport http --scope user chrysty https://intelligence.chrysty.dev/mcp --header "Authorization: Bearer chrysty_bk_…"
 ```
 
-```toml Codex
+**Codex**
+
+```toml
 # In ~/.codex/config.toml
 [mcp_servers.chrysty]
 url = "https://intelligence.chrysty.dev/mcp"
 http_headers = { Authorization = "Bearer chrysty_bk_…" }
 ```
 
-```json Cursor
+**Cursor**
+
+```json
 {
   "mcpServers": {
     "chrysty": {

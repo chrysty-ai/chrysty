@@ -66,7 +66,9 @@ picture.innerHTML = qr(`https://your.page/join?code=${play.code}`);
 
 Your server lets them in, with the code and a name:
 
-```js Node.js
+**Node.js**
+
+```js
 import { server } from 'chrysty/server';
 const chrysty = server(process.env.CHRYSTY_KEY);
 
@@ -75,7 +77,9 @@ app.post('/join', async (req, res) => {
 });
 ```
 
-```python Python
+**Python**
+
+```python
 from chrysty.server import Server
 chrysty = Server(os.environ["CHRYSTY_KEY"])
 

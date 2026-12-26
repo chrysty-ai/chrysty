@@ -118,10 +118,12 @@ own functions and tries them. It builds with you. It can never move your device.
 ### 📂 The folders
 
 ```text
-docs/                the pages of intelligence.chrysty.dev/docs: begin with quickstart.md
-examples/            a home robot in each language, a thermostat, a toy, a coffee machine, a kitchen screen, a gym robot that
-                     counts, Reachy Mini, an app of your own, a TV and its phones, and eight sketches for a small chip
+docs/                the pages of intelligence.chrysty.dev/docs
+examples/            a home robot in each language, a toy, a coffee machine, a TV
+examples/your-app/   a small app of your own, that works
+examples/arduino/    eight sketches for a small chip
 python/              the Python kit
+ready/               the program that Install puts on an ESP32
 skills/              the guide, for you, Claude and Codex
 src/                 the C and C++ kit, for computers and small chips
 test/                the tests of C and C++

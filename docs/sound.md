@@ -29,13 +29,17 @@ To stop, send `{"t": "bye"}`.
 It comes in pieces: first 8 bytes, the number of the sentence and the samples a second, as two little-endian 32-bit
 numbers. Then 16-bit PCM.
 
-```swift Swift
+**Swift**
+
+```swift
 let id = data.load(as: UInt32.self)
 let rate = data.load(fromByteOffset: 4, as: UInt32.self)
 play(data.dropFirst(8), of: id, at: rate)
 ```
 
-```kotlin Kotlin
+**Kotlin**
+
+```kotlin
 val head = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
 val id = head.int
 val rate = head.int
@@ -76,4 +80,5 @@ wss://intelligence.chrysty.dev/v1/talks/5a90…/sound?rate=16000&ahead=2
 ```
 
 `rate` is the samples a second that it plays, `ahead` how many seconds of the voice it can keep. Now the sound comes in that
-rate, piece after piece, as it is played, and step 5 isn't needed. To stop what it says and listen, send `{"t": "cut"}`.
+rate, piece after piece, as it is played, and step 5 isn't needed. To stop what it says and listen, send `{"t": "cut"}`, and
+throw away what still comes of that sentence.

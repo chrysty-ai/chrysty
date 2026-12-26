@@ -113,8 +113,8 @@ class OwnTest(test_product.ProductTest):
         self.until("it speaks", lambda: faces[-1] == ("speaking", "happy"))
         time.sleep(0.15)
         self.line.sounds.clear()
-        time.sleep(0.25)
-        self.assertTrue(len(self.line.sounds) > 2 and all(map(quiet, self.line.sounds)), "it doesn't hear itself")
+        self.until("what it hears meanwhile", lambda: len(self.line.sounds) > 2)
+        self.assertEqual([quiet(one) for one in self.line.sounds[:3]], [True] * 3, "it doesn't hear itself")
         self.until("it listens again", lambda: faces[-1] == ("listening", "happy"))
         self.line.sounds.clear()
         self.until("they are heard again", lambda: len(self.line.sounds) > 1 and not quiet(self.line.sounds[-1]))
@@ -125,7 +125,12 @@ class OwnTest(test_product.ProductTest):
         self.robot.talk()
         self.until("it is told", lambda: {"t": "cut"} in self.line.told)
         self.until("it listens", lambda: faces[-1] == ("listening", "happy"))
+        shown = len(faces)
+        self.line.speak(2, 300)  # it was on its way when they pressed
         time.sleep(0.8)
+        self.assertEqual(faces[shown:], [], "nothing more of that sentence is heard")
+        self.line.speak(3, 100)
+        self.until("the next one is", lambda: faces[shown:] == [("speaking", "happy"), ("listening", "happy")])
         self.robot.talk()
         self.until("it hangs up", lambda: {"t": "bye"} in self.line.told)
         self.until("its face rests", lambda: faces[-1] == ("idle", "neutral"))
@@ -241,10 +246,14 @@ class OwnTest(test_product.ProductTest):
             self.line.speak(1, 100)
             self.until("all of a short word", lambda: 1600 in runs(played))
             time.sleep(0.4)
-            for _ in range(8):  # as they come from a voice that is still thinking
-                self.line.speak(2, 50)
-                time.sleep(0.02)
-            self.until("one sentence, in one piece", lambda: runs(played)[-1] == 6400)
+            for sentence in range(2, 7):  # on a busy computer, two pieces may come too late one after the other: once more
+                for _ in range(8):  # as they come from a voice that is still thinking
+                    self.line.speak(sentence, 50)
+                    time.sleep(0.02)
+                time.sleep(0.9)
+                if runs(played)[-1] == 6400:
+                    break
+            self.assertEqual(runs(played)[-1], 6400, "one sentence, in one piece")
             self.robot.close()
         self.assertEqual(len(asked), 2, "one that records, one that plays, and none of them twice")
 

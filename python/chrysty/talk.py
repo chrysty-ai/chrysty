@@ -46,6 +46,7 @@ class Talk(Asks):
         """Its button: it stops speaking, and listens. While it listens: the talk is over."""
         if time.monotonic() - self._loud > ECHO:
             return self.end()
+        self._stopped = self._newest
         self._speaker.cut()
         self._loud = 0.0
         self._send({"t": "cut"})
@@ -177,6 +178,8 @@ class Talk(Asks):
 
     def _news(self, news):
         kind, name, speaker = news.get("t"), news.get("id"), self._speaker
+        if kind in ("words", "end", "soon") and not self._goes_on(name):
+            return
         if kind == "ready":
             with self._lock:
                 self._ready = True
@@ -205,7 +208,9 @@ class Talk(Asks):
 
     def _voice(self, data):
         name, rate = struct.unpack("<II", data[:8])
-        self._speaker.add(name, at_rate(numbers(data[8:]), rate, VOICE_RATE))
+        sound = at_rate(numbers(data[8:]), rate, VOICE_RATE)
+        if self._goes_on(name):
+            self._speaker.add(name, sound)
 
     def _told(self, name, seconds, part):
         """How far its loudspeaker is: what was cut there, nobody heard."""

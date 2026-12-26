@@ -2,7 +2,9 @@
 
 Everything your app and your server can do is a plain HTTPS request. The kits for JavaScript and Python send it for you, and any other language can, too.
 
-```text Address
+**Address**
+
+```text
 https://intelligence.chrysty.dev
 ```
 
@@ -27,21 +29,27 @@ come from your server.
 
 Your server asks for a token for one of your users. You choose the id: it is the one that you have already.
 
-```js Node.js
+**Node.js**
+
+```js
 import { server } from 'chrysty/server';
 const chrysty = server(process.env.CHRYSTY_KEY);
 
 const token = await chrysty.token('u_123');
 ```
 
-```python Python
+**Python**
+
+```python
 from chrysty.server import Server
 chrysty = Server(os.environ["CHRYSTY_KEY"])
 
 token = chrysty.token("u_123")
 ```
 
-```bash cURL
+**cURL**
+
+```bash
 curl https://intelligence.chrysty.dev/v1/tokens \
   -H "Authorization: Bearer $CHRYSTY_KEY" \
   -H "Content-Type: application/json" \
@@ -50,14 +58,18 @@ curl https://intelligence.chrysty.dev/v1/tokens \
 
 Then your app writes for them. One endpoint is enough for a whole app:
 
-```js Browser
+**Browser**
+
+```js
 import { connect } from 'chrysty/app';
 const jarvis = connect(getToken);
 
 const answer = await jarvis.chat('Wake me at 7 with a joke');
 ```
 
-```bash cURL
+**cURL**
+
+```bash
 curl https://intelligence.chrysty.dev/v1/chat \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \

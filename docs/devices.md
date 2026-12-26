@@ -9,7 +9,9 @@ that goes into every device. A new one replaces it for new devices only: those t
 
 ## 2. Put it in your program
 
-```python Python
+**Python**
+
+```python
 @robot.on_unclaimed
 def show(code):  # "QZTN-GAX3-2RTZ"; None once somebody has it
     screen.show(code or "")
@@ -17,13 +19,17 @@ def show(code):  # "QZTN-GAX3-2RTZ"; None once somebody has it
 robot.start(code="YOUR-DEVICE-KEY")
 ```
 
-```ts TypeScript
+**TypeScript**
+
+```ts
 robot.onUnclaimed((code) => screen.show(code ?? '')); // null: somebody has it
 
 await robot.start({ code: 'YOUR-DEVICE-KEY' });
 ```
 
-```cpp C++
+**C++**
+
+```cpp
 robot.onUnclaimed([&](const std::string& code) {
   screen.show(code);  // "" once somebody has it
 });
@@ -32,7 +38,9 @@ robot.code("YOUR-DEVICE-KEY");
 robot.start();
 ```
 
-```c C
+**C**
+
+```c
 static void show(const char *code, void *data) {
   screen_show(code ? code : "");  // NULL once somebody has it
 }

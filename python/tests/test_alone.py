@@ -249,6 +249,29 @@ class AloneTest(test_product.ProductTest):
         self.assertEqual(PretendSpeaker.last.said, ["listens", "en: It is blue.", "is over"])
         self.until("the microphone is its own again", lambda: PretendEars.last.talks is None and self.robot.device._live_talk is None)
 
+    def test_its_button_stops_it_and_what_was_still_on_its_way_is_not_heard(self):
+        robot, ended = self.jarvis(), []
+        self.line.live, self.line.no_talk, robot.device.studio = {"maxSeconds": 600}, [], self.line.url
+        robot.talk()
+        self.until("its sound is here", lambda: self.line.sound)
+        speaker = PretendSpeaker.last
+        speaker.end = ended.append
+        self.line.tell({"t": "ready"})
+        self.line.tell({"t": "words", "id": 1, "text": "Once upon a time"})
+        self.line.speak(1, 1, level=1)
+        self.until("it speaks", lambda: speaker.said[1:] == [b"\1\0" * 16])
+        speaker.told(1, 0.1, None)
+        robot.talk()
+        self.until("it is told", lambda: {"t": "cut"} in self.line.told)
+        self.line.speak(1, 1, level=2)
+        self.line.tell({"t": "end", "id": 1})
+        self.line.speak(2, 1, level=3)
+        self.line.tell({"t": "end", "id": 2})
+        self.until("the next sentence", lambda: ended == [2])
+        self.assertEqual(speaker.said[1:], [b"\1\0" * 16, b"\3\0" * 16])
+        robot.talk()
+        self.until("it hangs up", lambda: {"t": "bye"} in self.line.told)
+
     def test_with_children_it_never_talks_by_itself(self):
         self.jarvis(children=True)
         self.until("ready", lambda: self.robot.connected)

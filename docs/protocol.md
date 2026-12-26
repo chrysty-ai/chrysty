@@ -227,8 +227,9 @@ A product with a microphone and a loudspeaker says `"live": true` in its hello, 
    address on `127.0.0.1` is the computer of the Studio: take the host and the port of the line in its place.
 3. **It must not hear itself.** It can't take its own voice out of its microphone? Then it sends silence while it speaks, and
    for 0.4 seconds more.
-4. **Its button, during a talk.** While it speaks: send `{"t": "cut"}`, throw away what is left, and listen. While it listens:
-   send `{"t": "bye"}`, and close.
+4. **Its button, during a talk.** While it speaks: send `{"t": "cut"}`, throw away what is left, and listen. More of that
+   sentence may still be on its way: each piece begins with its number, so throw that away, too. While it listens: send
+   `{"t": "bye"}`, and close.
 5. **Its face.** What it does is yours to know: `listening` from `ready` on, `thinking` after `you`, `speaking` while its
    voice is heard, `idle` with no talk. How it feels comes as `senses` with `feels`: `neutral`, `happy`, `laughing`, `loving`,
    `sad`, `angry`, `surprised`, `confused`, `sleepy` or `winking`. It stays until the next one. With no talk it is `neutral`.

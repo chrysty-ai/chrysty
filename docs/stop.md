@@ -96,22 +96,30 @@ first, and the next one would begin.
 A patrol, or the way back to its charger: your own code does that, and nobody asked for it. Say when it begins and when it
 ends. In between, a lost connection stops it too:
 
-```python While it runs
+**While it runs**
+
+```python
 robot.moving(True)
 robot.moving(False)
 ```
 
-```ts While it runs
+**While it runs**
+
+```ts
 robot.moving(true);
 robot.moving(false);
 ```
 
-```cpp While it runs
+**While it runs**
+
+```cpp
 robot.moving(true);
 robot.moving(false);
 ```
 
-```c While it runs
+**While it runs**
+
+```c
 chrysty_moving(robot, 1);
 chrysty_moving(robot, 0);
 ```

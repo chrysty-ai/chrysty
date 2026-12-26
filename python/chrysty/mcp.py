@@ -751,7 +751,7 @@ def main(argv=None):
     say(f"mcp: {title} (MCP {client.version}): {', '.join(offered) or 'no tools'}")
     device.start()
     try:
-        read_at = 0.0
+        read_at = -args.every  # at once: a clock may begin at zero
         while not device._closed.is_set():
             if client.transport.closed.is_set() and args.run:
                 say("mcp: the robot's server stopped")

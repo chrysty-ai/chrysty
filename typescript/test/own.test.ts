@@ -83,7 +83,12 @@ test('it hears, speaks and shows how it feels, with your own functions', async (
   robot.talk();
   await there.until('it is told', () => there.told.some((one) => one.t === 'cut'));
   assert.equal(faces.at(-1), 'listening, happy');
+  const shown = faces.length;
+  there.speak(2, 300); // it was on its way when they pressed
   await wait(800);
+  assert.deepEqual(faces.slice(shown), [], 'nothing more of that sentence is heard');
+  there.speak(3, 100);
+  await there.until('the next one is', () => faces.slice(shown).join() === 'speaking, happy,listening, happy');
   robot.talk();
   await there.until('it hangs up', () => there.told.some((one) => one.t === 'bye'));
   assert.equal(faces.at(-1), 'idle, neutral');

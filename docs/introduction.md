@@ -7,7 +7,9 @@ Chrysty Intelligence gives robots and devices a voice, eyes and a mind. You desc
 You built a robot, and it drives. With Chrysty, somebody says "Come and help me cook", and it drives to the kitchen.
 Nobody wrote a command for that sentence. A model understood it, and called your own function:
 
-```python robot.py
+**robot.py**
+
+```python
 from chrysty import Product
 
 robot = Product("A home robot with wheels")

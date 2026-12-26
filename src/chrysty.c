@@ -588,6 +588,7 @@ struct talk {
   char id[37], *at, *why;              // at: where its sound goes. why: there is no talk
   struct sound heard, said;
   size_t notes;                        // how much of `said`, at its front, is no voice: its two notes
+  uint32_t newest, stopped;            // sentences, by number: the newest that came, the last its button stopped
   uint64_t until, voice;               // its loudspeaker has sound until then; its voice is heard until then
   struct ws ws;
   uint64_t its_thread, ears_thread, mouth_thread;
@@ -2704,6 +2705,7 @@ static int begin_talk(Chrysty *p, const char *at) {
     t->on = 1;
     t->over = t->pressed = t->ready = t->held = t->listens = 0;
     t->notes = 0;
+    t->newest = t->stopped = 0;
     t->until = t->voice = 0;
     wake(&p->wake);
   }
@@ -3512,7 +3514,7 @@ static void carry_talk(Chrysty *p) {
     if (t->over || p->closing) over = 1, tell = BYE;
     else if (t->pressed) {
       t->pressed = 0;
-      if (loud(t)) hush(t), shows(p, LISTENING), tell = CUT;
+      if (loud(t)) hush(t), t->stopped = t->newest, shows(p, LISTENING), tell = CUT;
       else over = 1, tell = BYE;
     } else if ((p->does == SPEAKING && !loud(t)) || (p->does == THINKING && now_ms() - p->since > THINKS_MS)) shows(p, LISTENING);
     unlock(p);
@@ -3523,7 +3525,13 @@ static void carry_talk(Chrysty *p) {
       if (ws->binary) {
         // Which sentence it is of, and its rate, come first: 8 bytes. (Samples as every computer and chip here keeps them.)
         lock(p);
-        if (ws->message.length > 8) put_sound(&t->said, (const int16_t *)(const void *)(ws->message.data + 8), (ws->message.length - 8) / 2);
+        if (ws->message.length > 8) {
+          uint32_t sentence;
+          memcpy(&sentence, ws->message.data, sizeof sentence);
+          if (sentence > t->newest) t->newest = sentence;
+          // Of one that was stopped, this was still on its way.
+          if (sentence > t->stopped) put_sound(&t->said, (const int16_t *)(const void *)(ws->message.data + 8), (ws->message.length - 8) / 2);
+        }
         wake(&p->wake);
         unlock(p);
       } else {

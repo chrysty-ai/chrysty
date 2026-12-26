@@ -12,7 +12,9 @@ An answer whose status isn't 200 says what is wrong: a short name for your code,
 
 In the kits it is a `ChrystyError`, with the same words:
 
-```js JavaScript
+**JavaScript**
+
+```js
 try {
   await jarvis.do('open_door');
 } catch (error) {
@@ -20,7 +22,9 @@ try {
 }
 ```
 
-```python Python
+**Python**
+
+```python
 from chrysty.server import ChrystyError
 
 try:

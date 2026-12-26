@@ -76,19 +76,27 @@ That is a [rule](automations.md#rules). It stays on your device, and works with 
 
 Your function is asked every two seconds, and only what changed is sent. Your code knows of a change first? Tell it:
 
-```python While it runs
+**While it runs**
+
+```python
 robot.now("battery", 81)
 ```
 
-```ts While it runs
+**While it runs**
+
+```ts
 robot.now('battery', 81);
 ```
 
-```cpp While it runs
+**While it runs**
+
+```cpp
 robot.now("battery", 81);
 ```
 
-```c While it runs
+**While it runs**
+
+```c
 chrysty_now(robot, "battery", 81);
 ```
 

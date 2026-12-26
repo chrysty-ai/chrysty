@@ -75,7 +75,9 @@ Your own code, or a chip that has no ready-made program: a sketch does it. **By 
 4. **Upload it.** Choose your board and its port, and press Upload. It stays at "Connecting"? Hold the button BOOT until it
    goes on.
 
-```cpp Lamp.ino
+**Lamp.ino**
+
+```cpp
 WiFi.begin("my wifi", "my password");
 lamp.code("YOUR-CODE");  // from the Playground: Connect a device
 lamp.start();            // it comes back at once, and loop() is yours
@@ -99,12 +101,16 @@ An Uno or a Pico can't reach the internet alone. A few lines of Python on the co
 
 Start Chrysty beside your node. It has a thread of its own:
 
-```python Python
+**Python**
+
+```python
 robot.start(wait=False)
 rclpy.spin(node)
 ```
 
-```cpp C++
+**C++**
+
+```cpp
 robot.startInBackground();
 rclcpp::spin(node);
 ```

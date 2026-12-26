@@ -34,7 +34,9 @@ CHRYSTY_KEY=chrysty_sk_…
 People sign in with you, as always. Then your server gets a token for them. Chrysty never asks who they are: it knows only
 the id that you give.
 
-```js Node.js
+**Node.js**
+
+```js
 import { server } from 'chrysty/server';
 const chrysty = server(process.env.CHRYSTY_KEY);
 
@@ -43,7 +45,9 @@ app.get('/jarvis-token', yourOwnSignIn, async (req, res) => {
 });
 ```
 
-```python Python
+**Python**
+
+```python
 from chrysty.server import Server
 chrysty = Server(os.environ["CHRYSTY_KEY"])
 
@@ -52,7 +56,9 @@ def jarvis_token():
     return chrysty.token(current_user.id)
 ```
 
-```bash cURL
+**cURL**
+
+```bash
 curl https://intelligence.chrysty.dev/v1/tokens \
   -H "Authorization: Bearer $CHRYSTY_KEY" \
   -H "Content-Type: application/json" \

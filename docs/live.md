@@ -2,13 +2,17 @@
 
 Your app hears what happens as it happens, on one WebSocket: an agent speaks, a game asks, a battery goes down. The kit keeps the line open for you.
 
-```js With the kit
+**With the kit**
+
+```js
 const deaf = jarvis.on('message', ({ message }) => show(message));
 
 deaf(); // hears it no more
 ```
 
-```js Without it
+**Without it**
+
+```js
 const line = new WebSocket(
   'wss://intelligence.chrysty.dev/v1/live',
   ['chrysty', token],

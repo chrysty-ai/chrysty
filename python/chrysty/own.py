@@ -278,6 +278,13 @@ def camera(source):
 class Asks:
     """A talk's way to its Studio, and what its face shows meanwhile."""
 
+    _newest = _stopped = 0  # sentences, by their number: the newest one that came, and the last one its button stopped
+
+    def _goes_on(self, sentence):
+        """False for what was still on its way when its button stopped it."""
+        self._newest = max(self._newest, sentence)
+        return sentence > self._stopped
+
     def _begins(self, body, address):
         self._body, self.why, self._address = body, "", address
         self._id, self._said, self._answered = str(uuid.uuid4()), {}, threading.Event()
@@ -420,6 +427,8 @@ class Talk(Asks):
         """Its button: it stops speaking, and listens. While it listens: the talk is over."""
         with self._news:
             loud = self._ready and self._loud()
+            if loud:
+                self._stopped = self._newest
         if not loud:
             return self.end()
         self._cut()
@@ -463,8 +472,9 @@ class Talk(Asks):
                 opcode, data = got
                 if opcode == OP_BINARY:
                     with self._news:
-                        self._queue.append((bytes(data[8:]), False))
-                        self._news.notify_all()
+                        if self._goes_on(int.from_bytes(data[:4], "little")):
+                            self._queue.append((bytes(data[8:]), False))
+                            self._news.notify_all()
                 else:
                     self._hear_news(json.loads(data))
         except (OSError, Closed, HandshakeError, ValueError) as error:

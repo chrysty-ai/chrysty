@@ -22,7 +22,7 @@ before(() => {
   program = process.env.CHRYSTY_ROBOT ? path.resolve(process.env.CHRYSTY_ROBOT) : compile(ROBOT);
   onePort = compile(ROBOT, { also: ['-DCHRYSTY_ONE_PORT=1'] });
 });
-after(() => { for (const one of started) one.kill(); });
+after(() => { for (const one of started) one.kill('SIGKILL'); });
 
 /** A pretend Studio and line, and what starts the robot there. */
 async function place(port?: number, sealed?: { key: string; cert: string }) {
@@ -39,9 +39,14 @@ async function place(port?: number, sealed?: { key: string; cert: string }) {
       rest = lines.pop()!;
       said.push(...lines);
     });
-    const over = new Promise<number | null>((resolve) => robot.on('close', resolve));
+    const closed = new Promise<number | null>((resolve) => robot.on('close', resolve));
+    /** Its end. One that never comes is a failed test, and no test that waits for ever. */
+    const end = () => new Promise<number | null>((resolve, reject) => {
+      const late = setTimeout(() => { robot.kill('SIGKILL'); reject(new Error(`it never ended:\n${said.join('\n')}`)); }, 10_000);
+      void closed.then((code) => { clearTimeout(late); resolve(code); });
+    });
     return {
-      said, over, kill: () => { robot.kill(); return over; },
+      said, get over() { return end(); }, kill: () => { robot.kill(); return end(); },
       type: (words: string) => robot.stdin.write(`${words}\n`),
       /** What it says, or a failed test. */
       async says(words: string | RegExp, most = 4_000) {
@@ -274,8 +279,12 @@ describe('C and C++', { concurrency: 4 }, () => {
     await there.until('it listens', () => robot.said.filter((one) => one.startsWith('its face')).at(-1) === 'its face: listening, happy');
     const [heard] = await played(robot);
     assert.ok(heard > 3_000 && heard < 14_000, `${heard} of 24,000`);
+    there.speak(2, 300);  // it was on its way when they pressed
     await wait(800);
     assert.equal((await played(robot))[0], 0, 'what is cut is never heard');
+    there.speak(3, 100);
+    await wait(700);
+    assert.equal((await played(robot))[0], 1_600, 'the next sentence is');
     robot.type('talk');
     await there.until('it hangs up', () => there.told.some((one) => one.t === 'bye'));
     await robot.says(/^its face: idle, neutral$/);

@@ -19,11 +19,15 @@ music aren't possible yet: no AI that makes them may be used with children and k
 Until then, nobody can talk with it: a talk is refused with `consent`. Ask them in your app, make sure that it is a
 grown-up, and say it from your server:
 
-```js Node.js
+**Node.js**
+
+```js
 await chrysty.consent('u_123', true); // false takes it back
 ```
 
-```python Python
+**Python**
+
+```python
 chrysty.consent("u_123", True)  # False takes it back
 ```
 
@@ -34,13 +38,17 @@ count. In the EU the age is between 13 and 16, by country.
 
 Your app is for the grown-up. When the child holds the phone or the tablet, that page gets a token of its own:
 
-```js Node.js
+**Node.js**
+
+```js
 app.get('/play-token', yourOwnSignIn, async (req, res) => {
   res.send(await chrysty.token(req.user.id, { child: true }));
 });
 ```
 
-```python Python
+**Python**
+
+```python
 @app.get("/play-token")
 def play_token():
     return chrysty.token(current_user.id, child=True)
@@ -53,7 +61,9 @@ It talks, plays and stops, and no more. All the rest answers `grown_up`.
 A child tells its bear that somebody hurts it. The bear stays calm, says that it was good to tell, and that a grown-up
 they trust must know. Your server hears it at once, and it stands first in your **Logs**, under Reports:
 
-```js Node.js
+**Node.js**
+
+```js
 app.post('/chrysty', express.raw({ type: '*/*' }), (req, res) => {
   const { type, data } = chrysty.event(req.body, req.headers);
   if (type === 'worry') wake(yourPeople, data.user, data.words);
@@ -61,7 +71,9 @@ app.post('/chrysty', express.raw({ type: '*/*' }), (req, res) => {
 });
 ```
 
-```python Python
+**Python**
+
+```python
 @app.post("/chrysty")
 def chrysty_event():
     event = chrysty.event(request.data, request.headers)

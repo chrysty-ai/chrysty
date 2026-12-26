@@ -18,7 +18,7 @@ static void say(const std::string& words) {
   std::fflush(stdout);
 }
 
-int main(int count, char** given) {
+static int runs(int count, char** given) {
   const std::string mode = count > 1 ? given[1] : "";
   std::atomic<int> level(82);
   // A program set to French writes 0,5 and reads 0,5: the line must never see it.
@@ -155,4 +155,8 @@ int main(int count, char** given) {
   }
   if (robot.start()) say("over");
   else say("why: " + robot.why());
+  return 0;
 }
+
+// The thread above still waits for what the test types. On Linux, a program that ends the usual way waits for that thread.
+int main(int count, char** given) { std::_Exit(runs(count, given)); }

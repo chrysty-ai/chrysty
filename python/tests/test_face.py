@@ -63,7 +63,7 @@ class FaceTest(test_product.ProductTest):
         self.robot.face(120, 90)(lambda picture: None)
         self.start()
         self.line.send({"t": "rules", "rules": [], "look": DESIGNED})
-        self.until("it is kept", lambda: b"0000ff" in b"".join(open(os.path.join(at, name), "rb").read() for at, _, names in os.walk(self.folder) for name in names))
+        self.until("it is kept", lambda: b"0000ff" in b"".join(open(os.path.join(at, name), "rb").read() for at, _, names in os.walk(self.folder) for name in names if name.endswith(".json")))
         self.robot.close()
         again, shown = self.product(), []
         self.addCleanup(again.close)

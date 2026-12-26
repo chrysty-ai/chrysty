@@ -145,7 +145,7 @@ class SlowUploadTest(unittest.TestCase):
                 if not chunk:
                     return
                 got.extend(chunk)
-                time.sleep(seconds / 20)
+                time.sleep(seconds * len(chunk) / size)  # a Mac gives a few KB at a time
 
         reader = threading.Thread(target=read)
         reader.start()

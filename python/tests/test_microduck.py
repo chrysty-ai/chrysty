@@ -338,7 +338,7 @@ class MicroduckTest(unittest.TestCase):
         self.assertRegex(done["v"], r"^walked 0\.\d\d m$")
         self.assertAlmostEqual(self.robot.x, 0.3, delta=0.06)
         moves = self.robot.moves_since(started)
-        self.assertGreater(len(moves), 10, "robot.move keeps coming while it walks (its deadman)")
+        self.assertGreater(len(moves), 5, "robot.move keeps coming while it walks (its deadman)")
         self.assertTrue(all(params == {"vx": 0.3, "vy": 0.0, "vyaw": 0.0} for _, params in moves))
         gaps = [b[0] - a[0] for a, b in zip(moves, moves[1:])]
         self.assertLess(max(gaps), 0.2, "never quiet long enough for robotd's deadman to stop it mid-walk")

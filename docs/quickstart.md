@@ -34,25 +34,35 @@ Open **Code**: there is the program for your device, with all of this in it. [Mo
 
 On the computer in your device, in the folder of its program:
 
-```bash Python
+**Python**
+
+```bash
 pip install "chrysty[senses] @ https://intelligence.chrysty.dev/kit/chrysty-1.0.0-py3-none-any.whl"
 ```
 
-```bash TypeScript
+**TypeScript**
+
+```bash
 npm install https://intelligence.chrysty.dev/kit/chrysty-1.0.0.tgz
 ```
 
-```bash C++
+**C++**
+
+```bash
 curl -O https://intelligence.chrysty.dev/kit/Chrysty.h
 curl -O https://intelligence.chrysty.dev/kit/chrysty.c
 ```
 
-```bash C
+**C**
+
+```bash
 curl -O https://intelligence.chrysty.dev/kit/Chrysty.h
 curl -O https://intelligence.chrysty.dev/kit/chrysty.c
 ```
 
-```bash Arduino
+**Arduino**
+
+```bash
 curl -O https://intelligence.chrysty.dev/kit/Chrysty.zip
 # Then in the Arduino IDE: Sketch, Include Library, Add .ZIP Library
 ```
@@ -65,7 +75,9 @@ one line: [what your computer needs](face.md#what-your-computer-needs).
 Download the program from **Code**, and put your own code into each function. Or write a few lines into the program that
 you already have. It is the same either way:
 
-```python Python
+**Python**
+
+```python
 from chrysty import Product
 
 robot = Product("A home robot with wheels")
@@ -88,7 +100,9 @@ def halt():
 robot.start()
 ```
 
-```ts TypeScript
+**TypeScript**
+
+```ts
 import { Product } from 'chrysty';
 
 const robot = new Product('A home robot with wheels');
@@ -108,7 +122,9 @@ robot.onStop(() => wheels.stop());
 await robot.start();
 ```
 
-```cpp C++
+**C++**
+
+```cpp
 #include <Chrysty.h>
 
 int main() {
@@ -130,7 +146,9 @@ int main() {
 }
 ```
 
-```c C
+**C**
+
+```c
 #include <Chrysty.h>
 
 static void drive(ChrystyCall *call, void *data) {
@@ -152,7 +170,9 @@ int main(void) {
 }
 ```
 
-```cpp Arduino
+**Arduino**
+
+```cpp
 #include <WiFi.h>
 #include <Chrysty.h>
 
@@ -187,15 +207,21 @@ In the Playground, press **Connect a device**. For an ESP32 or a new Raspberry P
 [Hardware](boards.md). For the program you have just written, choose **By hand**, and create a code. Give it to its first
 start:
 
-```bash Linux, macOS
+**Linux, macOS**
+
+```bash
 CHRYSTY_CODE=K7Q-29F python3 robot.py
 ```
 
-```bash Windows
+**Windows**
+
+```bash
 $env:CHRYSTY_CODE = "K7Q-29F"; python robot.py
 ```
 
-```text Terminal
+**Terminal**
+
+```text
 chrysty: connected as Nora
 ```
 
