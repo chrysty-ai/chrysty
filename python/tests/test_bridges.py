@@ -57,12 +57,11 @@ def exif_of(taken=None, offset=None, turn=None, maker=None, gps=False):
         tags[0x0112] = turn
     if maker:
         tags[0x010F] = maker
-    if taken:
-        tags.get_ifd(0x8769)[0x9003] = taken
-    if offset:
-        tags.get_ifd(0x8769)[0x9011] = offset
+    inner = {tag: value for tag, value in ((0x9003, taken), (0x9011, offset)) if value}
+    if inner:
+        tags[0x8769] = inner  # as a whole: the Pillow of Python 3.8 forgets what is put into `get_ifd`
     if gps:
-        tags.get_ifd(0x8825)[2] = (48.0, 51.0, 24.0)
+        tags[0x8825] = {2: (48.0, 51.0, 24.0)}
     return tags
 
 
