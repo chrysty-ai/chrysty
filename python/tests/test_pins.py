@@ -1082,7 +1082,8 @@ class LinuxTest(PinsTest):
         board.duty(5, 102)
         self.until(lambda: len(times) > 40)
         on = sorted(b[0] - a[0] for a, b in zip(times, times[1:]) if a[1] and not b[1])
-        self.assertAlmostEqual(on[len(on) // 2], 0.004, delta=0.002, msg="40 % of a hundredth of a second")
+        if time.get_clock_info("monotonic").resolution < 0.001:  # Windows counts in steps of 16 ms before Python 3.13. Pins are on Linux
+            self.assertAlmostEqual(on[len(on) // 2], 0.004, delta=0.002, msg="40 % of a hundredth of a second")
         board.free(fan)
         self.assertIs(kernel.lines[5], False)
 

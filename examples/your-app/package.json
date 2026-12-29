@@ -7,6 +7,6 @@
     "robot": "node robot.mjs"
   },
   "dependencies": {
-    "chrysty": "^1.0.1"
+    "chrysty": "^1.0.0"
   }
 }
