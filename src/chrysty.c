@@ -91,6 +91,7 @@ enum {
   CANS = 50, ARGS = 8, NAME = 32, CAN_ABOUT = 300, CAN_SECONDS = 600, VALUES = 100, VALUE_TEXT = 60,
   READS = 32, READ_NAME = 40, READ_ABOUT = 200, READ_TEXT = 120, READS_PER_MESSAGE = 20,
   TELLS = 30, DETAILS = 2048, EVENTS_KEPT = 100, WAITING = 20, MESSAGES_PER_SECOND = 20, RULES = 30, RULE_REST_MS = 5000,
+  TOLD_REST_MS = 300,
   HELLO_MS = 10000, ANSWER_MS = 10000, STOP_AFTER_MS = 2000, STOP_EARLY_MS = 30, PING_MOVING_MS = 500, PING_IDLE_MS = 5000,
   PHOTO_MOST = 524288, PHOTO_MS = 6000,
 #if defined(ESP_PLATFORM)
@@ -1300,6 +1301,14 @@ static int holds(Chrysty *p, const struct rule *rule) {
   }
   return 1;
 }
+// Under the lock. Does what this rule began the last time still wait, or go on?
+static int still_at(Chrysty *p, const struct rule *rule) {
+  const ChrystyCall *one = p->running;
+  if (one && one->rule && !strcmp(one->id, rule->id)) return 1;
+  for (one = p->queue; one; one = one->next)
+    if (one->rule && !strcmp(one->id, rule->id)) return 1;
+  return 0;
+}
 // Under the lock. Does what a rule says, in its turn, as if someone had asked. 0: not now, it is looked at again soon.
 static int carry(Chrysty *p, struct rule *rule) {
   struct can *can = find_can(p, rule->can);
@@ -1307,7 +1316,11 @@ static int carry(Chrysty *p, struct rule *rule) {
   // Not in this program; or something a person must say yes to, each time: never by itself.
   if (!can || can->risky > 0) return 1;
   // What moves needs the line: without it, nobody could stop it.
-  if ((can->moves && !p->welcomed) || (rule->ran && now_ms() - rule->ran_at < RULE_REST_MS)) return 0;
+  if (can->moves && !p->welcomed) return 0;
+  // A value that goes up and down around its limit starts it not so often. What your code tells (a button that is pressed)
+  // starts it each time, only never while its last time isn't over.
+  if (*rule->tells && still_at(p, rule)) return 0;
+  if (rule->ran && now_ms() - rule->ran_at < (*rule->tells ? TOLD_REST_MS : RULE_REST_MS)) return 0;
   call = new_call(p, can, rule->id, member(rule->json, "args"), 0);
   call->rule = 1;
   if (!put_in_line(p, call)) {

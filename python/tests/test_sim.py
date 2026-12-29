@@ -115,6 +115,9 @@ class SimOnLocalLinesTest(unittest.TestCase):
         self.sim.close()
         for console in self.consoles.values():
             console.line.stop()
+        for device in self.sim.devices.values():  # on a busy computer one may still write into the folder that goes now
+            for thread in device._threads:
+                thread.join(20)
         self.keys.cleanup()
 
     def do(self, device, name, args=None, timeout=20):

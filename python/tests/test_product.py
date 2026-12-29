@@ -556,6 +556,29 @@ class ProductTest(unittest.TestCase):
         self.assertEqual(ran, [], "the door closing is not what it waits for")
         self.robot.happened("bell")
         self.until("the bell", lambda: ran == [22])
+        # Each press counts, soon after the last one too; what bounces doesn't.
+        self.robot.happened("bell")
+        time.sleep(0.35)
+        self.assertEqual(ran, [22])
+        self.robot.happened("bell")
+        self.until("the bell again", lambda: ran == [22, 22])
+
+    def test_what_a_button_starts_doesnt_start_again_while_it_goes_on(self):
+        robot, ran = self.robot, []
+        robot.can("Wave", name="wave", moves=False)(lambda: (ran.append(1), time.sleep(0.8)) and None)
+        robot.tells("bell", "Someone rang")
+        self.start()
+        self.rules({"id": "bell", "tells": "bell", "when": [], "can": "wave", "args": {}})
+        self.until("its rules, kept", lambda: os.path.exists(rules_file(key_file(_program(None)))))
+        robot.happened("bell")
+        self.until("it waves", lambda: ran)
+        time.sleep(0.4)
+        robot.happened("bell")
+        self.assertEqual(self.line.next("ruled"), {"t": "ruled", "id": "bell", "ok": True})
+        time.sleep(0.2)
+        self.assertEqual(ran, [1], "a child that presses ten times doesn't let it wave for a minute")
+        robot.happened("bell")
+        self.until("it waves again", lambda: ran == [1, 1])
 
     def test_never_what_a_person_must_say_yes_to_nor_what_it_cant_read(self):
         now, ran = {"temperature": None}, []

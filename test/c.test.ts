@@ -102,7 +102,7 @@ describe('C and C++', { concurrency: 4 }, () => {
     const robot = start();
     const hello = await there.next('hello');
     await robot.says('chrysty: connected as Nora');
-    assert.deepEqual([hello.lib, hello.about], ['cpp/1.0.0', 'A home robot with wheels']);
+    assert.deepEqual([hello.lib, hello.about], ['cpp/1.0.1', 'A home robot with wheels']);
     assert.deepEqual(JSON.parse(readFileSync(keys()[0], 'utf8')), { line: there.url, key: KEY });
     await robot.kill();
     start();
@@ -807,6 +807,10 @@ describe('C and C++', { concurrency: 4 }, () => {
     assert.deepEqual(byItself(robot.said), [], 'not while it is low; and a full battery is not what it waits for');
     robot.type('stuck');
     await robot.says('at the door');
+    await wait(350);
+    robot.type('stuck');
+    await wait(600);
+    assert.equal(byItself(robot.said).length, 2, 'each time it is told, soon after the last one too');
   });
 
   kit('never what a person must say yes to, nor what it can\'t read', async ({ there, start }) => {

@@ -8,9 +8,10 @@ once (chrysty: Settings → Devices → Add a device), writes chrysty.toml here 
 `chrysty start` runs chrysty.toml without asking. `chrysty start --again` asks again.
 
 What it finds by itself: a robot's MCP server in .mcp.json (the file Claude Code and other coding agents use), a ROS 2
-setup (ROS_DISTRO: it drafts the topics with `chrysty find`), Pollen's Microduck (robotd's socket), an MQTT broker or
-Home Assistant on this computer, boards on USB (with pyserial). The rest it asks: a network camera, a folder of photos,
-Bluetooth devices, your own program, or chrysty's simulator when there is no hardware at all.
+setup (ROS_DISTRO: it drafts the topics with `chrysty find`), the pins of a Raspberry Pi or a Jetson, Pollen's Microduck
+(robotd's socket), an MQTT broker or Home Assistant on this computer, boards on USB (with pyserial). The rest it asks: a
+network camera, a folder of photos, Bluetooth devices, your own program, or chrysty's simulator when there is no hardware
+at all.
 
 A coding agent (no one to answer): write chrysty.toml (`chrysty recipe` says how), run `chrysty check`, then
 `chrysty start --code K7Q-29F`.
@@ -87,6 +88,16 @@ def mcp_servers(folder="."):
     return found
 
 
+def pins_of(path="/proc/device-tree/model"):
+    """"Raspberry Pi" or "Jetson", when this computer is one: parts can hang on its pins."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            model = handle.read()
+    except OSError:
+        return ""
+    return next((its for word, its in (("Raspberry Pi", "Raspberry Pi"), ("Jetson", "Jetson"), ("NVIDIA", "Jetson")) if word in model), "")
+
+
 def look_around(folder="."):
     """What this computer has that chrysty can join, read only, in about a second."""
     found = mcp_servers(folder)
@@ -94,6 +105,9 @@ def look_around(folder="."):
     if distro:
         found.append({"bridge": "ros", "name": "Robot", "label": f"A ROS 2 robot or simulator ({distro}, this terminal's setup)",
                       "args": []})
+    pins = pins_of()
+    if pins:
+        found.append({"bridge": "pins", "name": pins, "label": f"The parts on the pins of this {pins}, as your project in the Studio says", "args": []})
     if os.path.exists("/run/robotd.sock"):
         found.append({"bridge": "microduck", "name": "Duck", "label": "Pollen Robotics' Microduck (robotd)", "args": []})
     if _port_open("127.0.0.1", 1883):
@@ -176,8 +190,9 @@ def _follow_up(choice):
     return args
 
 
-def _key_exists(name):
-    return os.path.exists(os.path.join(home(), f"{_slug(name)}.key"))
+def _key_exists(name, bridge=None):
+    """Or it asks for its code itself, as every product does (pins)."""
+    return bridge == "pins" or os.path.exists(os.path.join(home(), f"{_slug(name)}.key"))
 
 
 def run(settings, code=None):
@@ -221,7 +236,7 @@ def main(argv=None):
     if settings:
         if args.write_only:
             return 0
-        if not code and not _key_exists(settings.get("name") or "Device") and sys.stdin.isatty():
+        if not code and not _key_exists(settings.get("name") or "Device", settings.get("bridge")) and sys.stdin.isatty():
             code = _ask("The code from chrysty (Settings → Devices → Add a device):")
         return run(settings, code)
     if not sys.stdin.isatty():
@@ -255,6 +270,6 @@ def main(argv=None):
              + (f"set {env} before the next `chrysty start`." if env else "give the address again next time (chrysty start --again)."))
     if args.write_only:
         return 0
-    if not code and not _key_exists(settings["name"]) and choice["bridge"] != "sim":
+    if not code and not _key_exists(settings["name"], choice["bridge"]) and choice["bridge"] != "sim":
         code = _ask("The code from chrysty (Settings → Devices → Add a device):")
     return run(settings, code)

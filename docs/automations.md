@@ -19,6 +19,8 @@ It uses only what you wrote in your code. Something it [reads](reads.md), [tells
 [notices](senses.md) starts it. Something it [can do](can.md) is what runs. So give a `reads` for each measure that a rule
 could look at.
 
+- What your code tells starts it each time: a lamp answers each press of its button. What it reads starts it again after
+  five seconds at the earliest, because a value goes up and down around its limit.
 - What asks for a yes never runs by a rule: nobody is there to say it.
 - What moves waits for the connection. Without it, nobody could stop it.
 

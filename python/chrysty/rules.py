@@ -6,6 +6,7 @@ import math
 
 MOST = 30
 REST = 5.0  # seconds between two times of the same rule
+REST_TOLD = 0.3  # and of one that starts when your code tells something: a button may be pressed again soon
 
 
 class Rule:

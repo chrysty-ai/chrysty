@@ -5,29 +5,35 @@
 //
 // With code of your own you don't need it: the Code tab has a program for you, and ../../examples/arduino has more.
 //
-// Libraries: M5Unified, and the core of Espressif, 4.0 or later. How it is built: ../build.mjs.
+// Libraries: those in ../libraries.txt, and the core of Espressif, 4.0 or later. How it is built: ../build.mjs.
 #include <M5Unified.h>
 #include <BLE.h>
 #include <ESP_I2S.h>
 #include <Preferences.h>
 #include <WiFi.h>
-#include <lgfx/v1/panel/Panel_GC9A01.hpp>
-#include <lgfx/v1/panel/Panel_SSD1306.hpp>
-#include <lgfx/v1/panel/Panel_ST7735.hpp>
-#include <lgfx/v1/panel/Panel_ST7789.hpp>
 #include <Chrysty.h>
 
 #include <algorithm>
 #include <atomic>
+#include <functional>
 #include <mutex>
 #include <vector>
+
+#include "Parts.h"   // what is wired to it, and how it is read
+#include "Moves.h"   // what it switches, lights up and moves
+#include "Screen.h"  // the screen on wires
+
+// What this program knows grows with time, and the version of the kit says nothing about it. One more here, and the page
+// offers the new program to every board that has an older one (READY in cloud/brain/wires.ts).
+#define KNOWS "2"
 
 const int BUTTON = 0;                      // BOOT, which every such board has: it begins a talk
 const unsigned long HELD = 5000;           // held so long, it can be set up by Bluetooth again
 const unsigned long OPEN = 5 * 60 * 1000;  // and for how long
 
-struct Part;
 chrysty::Product* device = nullptr;
+bool ready_made = false;  // a board of M5Stack: all its parts are known
+bool has_button = true;   // no part hangs on the pin of its button: a lamp there that is off would look like a held button
 Preferences memory;  // what it was told: it is there again after a power cut
 
 String kept(const char* name) {
@@ -42,103 +48,8 @@ void keep(const char* name, const String& words) {
   else memory.remove(name);
 }
 
-// --- What is wired to it: one part a line, with a tab between its words ---
-//
-//   can     light   Turn the reading lamp on or off   switch    5                   flip=1
-//   reads   water   Water left in the tank, in %      analog    34
-//   tells   bell    Somebody rang the bell            button    4
-//   sound                                             i2s       14,15,13,18,21,5
-//   screen                                            gc9a01    12,11,10,9,8        turned=2
-
-struct Part {
-  String what, name, about, kind, more;
-  int pins[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
-  bool was = false;
-  unsigned long since = 0;
-  // "seconds=2,to=90": one of them.
-  double is(const char* of, double otherwise = 0) const {
-    const int at = ("," + more).indexOf("," + String(of) + "=");
-    return at < 0 ? otherwise : more.substring(at + strlen(of) + 1).toDouble();
-  }
-  bool has(const char* of) const { return ("," + more).indexOf("," + String(of) + "=") >= 0; }
-};
-std::vector<Part*> parts;  // they stay as long as the program: its functions keep them
-
-String word(const String& line, int which) {
-  int from = 0;
-  while (which-- > 0) {
-    from = line.indexOf('\t', from) + 1;
-    if (!from) return "";
-  }
-  const int to = line.indexOf('\t', from);
-  return line.substring(from, to < 0 ? line.length() : to);
-}
-void learn(const String& wires) {
-  for (int from = 0, to; from < (int)wires.length(); from = to + 1) {
-    if ((to = wires.indexOf('\n', from)) < 0) to = wires.length();
-    const String line = wires.substring(from, to);
-    Part* part = new Part;
-    part->what = word(line, 0), part->name = word(line, 1), part->about = word(line, 2), part->kind = word(line, 3), part->more = word(line, 5);
-    const String pins = word(line, 4) + ",";
-    for (int i = 0, at = 0, end; i < 8 && (end = pins.indexOf(',', at)) >= 0; i++, at = end + 1)
-      if (end > at) part->pins[i] = pins.substring(at, end).toInt();
-    parts.push_back(part);
-  }
-}
-Part* find(const char* what) {
-  for (Part* part : parts)
-    if (part->what == what) return part;
-  return nullptr;
-}
-// Why it can't be on these pins, or "".
-String trouble(const Part* part) {
-  const bool gives = part->what == "can" || part->what == "screen";
-  for (int i = 0; i < 8 && part->pins[i] >= 0; i++) {
-    const int pin = part->pins[i];
-#if CONFIG_IDF_TARGET_ESP32
-    const bool own = (pin >= 6 && pin <= 11) || pin == 1 || pin == 3;  // its memory, and its cable
-#else
-    const bool own = (pin >= 26 && pin <= 32) || pin == 19 || pin == 20;
-#endif
-    if (own) return "the board needs pin " + String(pin) + " for itself. Take another one";
-    if (!digitalPinIsValid(pin) || (gives && !digitalPinCanOutput(pin))) return "pin " + String(pin) + " of this board can't do that. Take another one";
-  }
-  const int channel = part->kind == "analog" ? digitalPinToAnalogChannel(part->pins[0]) : 0;
-  if (channel < 0 || channel > 9) return "pin " + String(part->pins[0]) + " can't measure a voltage while the Wi-Fi is on. " + (CONFIG_IDF_TARGET[5] ? "Take one from 1 to 10" : "Take one from 32 to 39");
-  return "";
-}
-
-// How a motor turns: 0 is still, 100 full speed, and less than 0 the other way. Its driver takes two pins.
-void turn(int one, int other, double speed) {
-  const int much = constrain((int)(fabs(speed) * 2.55), 0, 255);
-  analogWrite(one, speed > 0 ? much : 0);
-  analogWrite(other, speed < 0 ? much : 0);
-}
-// Small lights in a row, each with a chip of its own (WS2812). `color`: 0xRRGGBB.
-void shine(const Part* part, uint32_t color) {
-  std::vector<rmt_data_t> bits(24 * constrain((int)part->is("count", 1), 1, 150));
-  const uint32_t sent = (color & 0xff00) << 8 | (color & 0xff0000) >> 8 | (color & 0xff);  // they take green first
-  for (size_t i = 0; i < bits.size(); i++) {
-    const bool one = sent >> (23 - i % 24) & 1;
-    bits[i].level0 = 1, bits[i].duration0 = one ? 8 : 4, bits[i].level1 = 0, bits[i].duration1 = one ? 4 : 8;
-  }
-  if (rmtInit(part->pins[0], RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_1, 10000000)) rmtWrite(part->pins[0], bits.data(), bits.size(), 1000);
-}
-// Everything it moves goes through here. 0: it is still, or dark.
-void put(const Part* part, double value) {
-  const int* pins = part->pins;
-  const bool flip = part->is("flip") != 0;
-  if (part->kind == "switch") digitalWrite(pins[0], (value != 0) != flip);
-  else if (part->kind == "level") analogWrite(pins[0], constrain((int)((flip ? 100 - value : value) * 2.55), 0, 255));
-  else if (part->kind == "servo") ledcWrite(pins[0], (500 + constrain(flip ? 180 - value : value, 0, 180) * 2000 / 180) * 16384 / 20000);
-  else if (part->kind == "motor") turn(pins[0], pins[1], flip ? -value : value);
-  else if (part->kind == "lights") shine(part, (uint32_t)value);
-}
-void drive(const Part* part, double left, double right) {
-  const double way = part->is("flip") ? -1 : 1;
-  turn(part->pins[0], part->pins[1], left * way);
-  turn(part->pins[2], part->pins[3], right * way);
-}
+std::mutex shining;  // a light is switched on by its function, and off by the loop
+std::mutex asking;   // a sensor is asked for the line, and for what goes with it
 // Waits so long; false when somebody said stop.
 bool waits(chrysty::Call& call, double seconds) {
   for (const unsigned long from = millis(); millis() - from < seconds * 1000; delay(10))
@@ -146,19 +57,76 @@ bool waits(chrysty::Call& call, double seconds) {
   return true;
 }
 
+// A rule may say a word in the place of a value. "toggle": "the button switches the lamp on, and off again". "dim": "each
+// press makes it darker". True: it was one of them.
+bool in_turn(Part* part, chrysty::Call& call, const char* arg) {
+  const String said = call.text(arg);
+  if (said == "toggle") put(part, over(part), true);
+  else if (said == "dim" && dims(part)) put(part, dimmed(part), true);
+  else return false;
+  return true;
+}
+
+// What it is told each time, by `value`; and for how long, when somebody says so: then it is as it was before. What moves
+// waits here for its end, and Stop ends it; a light goes on by itself.
+void told(Part* part, chrysty::Call& call, const char* arg, std::function<double()> value) {
+  const double seconds = constrain(call.number("seconds", 0), 0, 1000000);
+  const bool stays = part->is("stays") != 0;
+  double before;
+  {
+    std::lock_guard<std::mutex> one(shining);
+    before = part->ends ? part->before : part->now;
+    if (!in_turn(part, call, arg)) {
+      const double now = value();
+      if (isnan(now)) return;
+      put(part, now);
+    }
+    part->ends = 0;
+    if (seconds > 0 && stays) part->before = before, part->ends = max(1UL, millis() + (unsigned long)(seconds * 1000));
+  }
+  if (seconds > 0 && !stays && waits(call, min(seconds, 560.0))) put(part, before, true);
+}
+// It drives around by itself until its time is over, or somebody says stop. Its eyes are asked one after the other: each waits
+// for its own echo.
+void roam(Part* part, chrysty::Call& call, double seconds) {
+  Part* eyes[3] = {};
+  for (Part* one : parts)
+    if (one->what == "reads" && one->number && one->is("side") >= 1 && one->is("side") <= 3) eyes[(int)one->is("side") - 1] = one;
+  if (!eyes[0]) {
+    call.failed("it has no distance sensor that looks to the front");
+    return;
+  }
+  Roaming state;
+  const double fast = part->is("speed", 70) / 0.7;
+  const unsigned long from = millis();
+  for (unsigned long last = from; millis() - from < seconds * 1000 && !call.stopping();) {
+    double far[3] = {NAN, NAN, NAN};
+    for (int i = 0; i < 3; i++) {
+      if (!eyes[i]) continue;
+      std::lock_guard<std::mutex> one(asking);
+      far[i] = eyes[i]->number();
+    }
+    const unsigned long now = millis();
+    const Wheels wheels = roams(state, far[0], far[1], far[2], eyes[1] && eyes[2], (now - last) / 1000.0);
+    last = now;
+    if (call.stopping()) break;
+    drive(part, wheels.left * fast, wheels.right * fast);
+    delay(20);
+  }
+  drive(part, 0, 0);
+}
 void add_can(Part* part, const char* name, const char* about) {
   const bool stays = part->is("stays") != 0;  // it may go on when the connection is lost: a lamp
   const double seconds = part->is("seconds");
-  for (int i = 0; i < 4 && part->pins[i] >= 0; i++) pinMode(part->pins[i], OUTPUT);
-  if (part->kind == "servo") ledcAttach(part->pins[0], 50, 14);
-  else if (part->kind != "wheels") put(part, 0);
+  ready_to_move(part);
   auto more = [&](chrysty::Product::Can can) {
-    can.moves(!stays || part->kind == "wheels").limit(constrain((int)seconds + 30, 90, 600));
+    can.moves(!stays || part->kind == "wheels").limit(part->kind == "wheels" ? 600 : seconds ? constrain((int)seconds + 30, 90, 600) : 600);
     if (part->is("asks")) can.risky();
   };
   if (part->kind == "wheels") {
-    more(device->can(name, about, {"way:forward|backward|left|right", "seconds:number?"}, [part](chrysty::Call& call) {
+    more(device->can(name, about, {"way:forward|backward|left|right|roam", "seconds:number?"}, [part](chrysty::Call& call) {
       const String way = call.text("way").c_str();
+      if (way == "roam") return roam(part, call, constrain(call.number("seconds", 570), 0.1, 570));
       const double speed = part->is("speed", 70);
       drive(part, way == "backward" || way == "left" ? -speed : speed, way == "backward" || way == "right" ? -speed : speed);
       waits(call, constrain(call.number("seconds", 1), 0.1, 60));
@@ -168,51 +136,48 @@ void add_can(Part* part, const char* name, const char* about) {
     more(device->can(name, about, [part, seconds](chrysty::Call& call) {  // there, and back when it has a time
       put(part, part->is("to", 90));
       waits(call, seconds ? seconds : 0.5);
-      if (seconds) put(part, part->is("from")), waits(call, 0.5);
+      if (seconds) put(part, part->is("from", rest(part))), waits(call, 0.5);
+    }));
+  } else if (seconds && stays) {
+    // It goes off by itself, and meanwhile the device does other things. Called again, its time begins anew.
+    more(device->can(name, about, [part, seconds](chrysty::Call&) {
+      std::lock_guard<std::mutex> one(shining);
+      put(part, full(part));
+      part->before = rest(part);
+      part->ends = max(1UL, millis() + (unsigned long)(seconds * 1000));
     }));
   } else if (seconds) {
-    more(device->can(name, about, [part, seconds](chrysty::Call& call) {  // on for so long: a pump, a bell
-      put(part, part->kind == "lights" ? 0xffffff : 100);
+    more(device->can(name, about, [part, seconds](chrysty::Call& call) {  // what moves, for so long: a pump, a wheel that gives out food
+      put(part, full(part));
       waits(call, seconds);
-      put(part, 0);
+      put(part, rest(part));
     }));
   } else if (part->kind == "switch") {
-    more(device->can(name, about, {"on:yes/no"}, [part](chrysty::Call& call) { put(part, call.yes("on")); }));
+    more(device->can(name, about, {"on:yes/no", "seconds:number?"}, [part](chrysty::Call& call) { told(part, call, "on", [&] { return (double)call.yes("on"); }); }));
   } else if (part->kind == "lights") {
-    more(device->can(name, about, {"color:text"}, [part](chrysty::Call& call) {
-      const String color = call.text("color").c_str();
-      char* end = nullptr;
-      const unsigned long value = strtoul(color.c_str() + (color[0] == '#'), &end, 16);
-      if (color.length() < 6 || *end) call.failed("the color is said as #rrggbb, like #ff8800");
-      else put(part, value);
+    more(device->can(name, about, {"color:text", "seconds:number?"}, [part](chrysty::Call& call) {
+      told(part, call, "color", [&] {
+        const double color = color_of(call.text("color").c_str());
+        if (color < 0) call.failed("the color is said as #rrggbb, like #ff8800");
+        return color < 0 ? NAN : color;
+      });
     }));
   } else {
     const char* arg = part->kind == "servo" ? "degrees" : part->kind == "motor" ? "speed" : "percent";
-    more(device->can(name, about, {part->kind == "servo" ? "degrees:number" : part->kind == "motor" ? "speed:number" : "percent:number"},
-                     [part, arg](chrysty::Call& call) { put(part, call.number(arg)); }));
+    more(device->can(name, about, {part->kind == "servo" ? "degrees:number" : part->kind == "motor" ? "speed:number" : "percent:number", "seconds:number?"},
+                     [part, arg](chrysty::Call& call) { told(part, call, arg, [&] { return call.number(arg); }); }));
   }
 }
 void add_reads(Part* part, const char* name, const char* about) {
-  const int* pins = part->pins;
-  const bool flip = part->is("flip") != 0;
-  if (part->kind == "button") {
-    pinMode(pins[0], flip ? INPUT_PULLDOWN : INPUT_PULLUP);
-    device->reads(name, about, [pins, flip] { return digitalRead(pins[0]) == (flip ? HIGH : LOW); }, 0.2);
-  } else if (part->kind == "analog") {
-    device->reads(name, about, [pins, flip] {
-      const long percent = constrain(lround(analogReadMilliVolts(pins[0]) / 33.0), 0L, 100L);
-      return flip ? 100 - percent : percent;
-    });
-  } else if (part->kind == "distance") {
-    pinMode(pins[0], OUTPUT), pinMode(pins[1], INPUT);
-    device->reads(name, about, [pins]() -> double {  // in cm: how long its sound takes there and back
-      digitalWrite(pins[0], HIGH);
-      delayMicroseconds(10);
-      digitalWrite(pins[0], LOW);
-      const unsigned long took = pulseIn(pins[1], HIGH, 25000);
-      return took ? (double)lround(took / 58.0) : NAN;
-    }, 0.5);
-  }
+  const Reading its = reading_of(part, ready_made ? 1 : 2);  // M5's own parts have the second port
+  if (its.yes) device->reads(name, about, its.yes, its.every);
+  part->number = its.number, part->every = its.every;
+  if (its.number) device->reads(name, about, [its, part] {
+    std::lock_guard<std::mutex> one(asking);
+    const double now = its.number();
+    if (its.sensor && its.sensor->why.length() && !its.sensor->told) its.sensor->told = true, chrysty_say(device->c(), ("reads \"" + part->name + "\": " + its.sensor->why).c_str());
+    return now;
+  }, its.every);
 }
 void add(Part* part) {
   const char *name = part->name.c_str(), *about = part->about.c_str();
@@ -229,14 +194,43 @@ void add(Part* part) {
 // What moves is still again: somebody said stop, or the line is gone.
 void still() {
   for (Part* part : parts) {
-    if (part->what != "can" || part->is("stays") || trouble(part).length()) continue;
-    if (part->kind == "wheels") drive(part, 0, 0);
-    else if (part->kind != "servo") put(part, 0);
+    if (part->what == "can" && !part->is("stays") && !trouble(part).length()) hold(part), part->went = -1;
   }
 }
-// A button that tells something, at the moment it is pressed.
+// "The knob turns the arm": a knob is looked at twenty times a second, the weather now and then. What moves does it only
+// while the line is there, where Stop works.
+void go_with(Part* part) {
+  if (!part->is("stays") && !device->connected()) {
+    part->went = -1;
+    return;
+  }
+  Part* by = nullptr;
+  int left = part->is("follows");
+  for (Part* one : parts)
+    if (one->what == "reads" && !left--) by = one;
+  if (!by || !by->number || millis() - part->looked < (on_volts(by->kind) ? 50 : by->every * 1000)) return;
+  part->looked = millis();
+  double now;
+  {
+    std::lock_guard<std::mutex> one(asking);
+    now = by->number();
+  }
+  std::lock_guard<std::mutex> one(shining);
+  follow(part, now);
+}
+// A button that tells something, at the moment it is pressed; and a light whose time is over.
 void look() {
+  // What goes on moving after its function is over is stopped as well when the line goes quiet: so the device has to know it.
+  static bool moving = false;
+  bool now_moving = false;
+  for (Part* part : parts) now_moving |= goes_on(part);
+  if (now_moving != moving) device->moving(moving = now_moving);
   for (Part* part : parts) {
+    if (part->ends) {
+      std::lock_guard<std::mutex> one(shining);
+      if (part->ends && (long)(millis() - part->ends) >= 0) part->ends = 0, put(part, part->before, true);
+    }
+    if (part->what == "can" && part->has("follows")) go_with(part);
     if (part->what != "tells" || millis() - part->since < 50) continue;
     const bool now = digitalRead(part->pins[0]) == (part->is("flip") ? HIGH : LOW);
     if (now && !part->was) device->happened(part->name.c_str());
@@ -246,7 +240,6 @@ void look() {
 
 // --- Its voice ---
 
-bool ready_made = false;  // a board of M5Stack: all its parts are known
 I2SClass microphone, loudspeaker;
 
 // On such a board one port serves both: the one that isn't used is switched off.
@@ -304,66 +297,22 @@ void voice() {
 
 lgfx::LGFX_Device* screen = nullptr;
 
-// The most common small one isn't in M5GFX. After its reset it is nearly right by itself.
-struct Panel_ILI9341 : public lgfx::Panel_LCD {
-  Panel_ILI9341() { _cfg.memory_width = _cfg.panel_width = 240, _cfg.memory_height = _cfg.panel_height = 320; }
-
- protected:
-  const uint8_t* getInitCommands(uint8_t listno) const override {
-    static constexpr uint8_t list0[] = {CMD_SLPOUT, CMD_INIT_DELAY, 120, CMD_IDMOFF, 0, CMD_DISPON, CMD_INIT_DELAY, 100, 0xFF, 0xFF};
-    return listno ? nullptr : list0;
-  }
-};
-
-// One on wires. Its pins: SCK, MOSI, DC, CS, RST, light. Or, for a small one with two colors: SDA, SCL.
-lgfx::LGFX_Device* wired(const Part* part) {
-  static lgfx::LGFX_Device made;
-  const int* pins = part->pins;
-  const bool two = part->kind == "ssd1306" || part->kind == "sh1106";
-  lgfx::Panel_Device* panel = nullptr;
-  if (two) {
-    static lgfx::Bus_I2C wires;
-    auto to = wires.config();
-    to.pin_sda = pins[0], to.pin_scl = pins[1], to.i2c_addr = part->is("address", 0x3C);
-    wires.config(to);
-    if (part->kind == "sh1106") panel = new lgfx::Panel_SH110x;
-    else {
-      auto* its = new lgfx::Panel_SSD1306;
-      if (part->is("high") == 32) its->setComPins(0x02);
-      panel = its;
-    }
-    panel->setBus(&wires);
-  } else {
-    static lgfx::Bus_SPI wires;
-    auto to = wires.config();
-    to.pin_sclk = pins[0], to.pin_mosi = pins[1], to.pin_dc = pins[2], to.freq_write = 40000000;
-    wires.config(to);
-    if (part->kind == "st7789") panel = new lgfx::Panel_ST7789;
-    else if (part->kind == "st7735") panel = new lgfx::Panel_ST7735S;
-    else if (part->kind == "ili9341") panel = new Panel_ILI9341;
-    else panel = new lgfx::Panel_GC9A01;
-    panel->setBus(&wires);
-    if (pins[5] >= 0) pinMode(pins[5], OUTPUT), digitalWrite(pins[5], HIGH);
-  }
-  auto its = panel->config();
-  if (!two) its.pin_cs = pins[3], its.pin_rst = pins[4], its.invert = part->is("invert", part->kind == "gc9a01" || part->kind == "st7789") != 0;
-  its.panel_width = part->is("wide", its.panel_width), its.panel_height = part->is("high", part->kind == "st7789" ? 240 : its.panel_height);
-  its.offset_x = part->is("x"), its.offset_y = part->is("y");
-  panel->config(its);
-  made.setPanel(panel);
-  if (!made.init()) return nullptr;
-  made.setRotation(part->is("turned", made.width() < made.height() ? 1 : 0));
-  return &made;
-}
+bool shares = false;  // it hangs on two wires, where sensors may hang too
 void shows(const char* words) {
   if (!screen) return;
+  std::unique_lock<std::recursive_mutex> one(on_wires, std::defer_lock);
+  if (shares) one.lock();
   screen->fillScreen(0);
   screen->setTextColor(0xffff);
   if (screen->width() < 200) screen->setFont(&fonts::Font2);
   else screen->setFont(&fonts::FreeSans12pt7b);
   screen->drawCenterString(words, screen->width() / 2, screen->height() / 2 - 12);
 }
-void draw(const uint16_t* dots, int y, int rows) { screen->pushImage(0, y, screen->width(), rows, dots); }
+void draw(const uint16_t* dots, int y, int rows) {
+  std::unique_lock<std::recursive_mutex> one(on_wires, std::defer_lock);
+  if (shares) one.lock();
+  put(screen, shares, dots, y, rows);
+}
 
 // --- The page that sets it up: a line each way, through its cable or by Bluetooth ---
 //
@@ -410,7 +359,7 @@ void hello() {
     std::lock_guard<std::mutex> one(talk);
     last = said;
   }
-  tell("{\"is\":\"hello\",\"version\":\"" CHRYSTY_VERSION "\",\"chip\":" + quoted(ESP.getChipModel()) + ",\"known\":" + (ready_made ? "true" : "false") +
+  tell("{\"is\":\"hello\",\"version\":\"" CHRYSTY_VERSION "\",\"knows\":" KNOWS ",\"chip\":" + quoted(ESP.getChipModel()) + ",\"known\":" + (ready_made ? "true" : "false") +
        ",\"screen\":" + (screen ? "[" + String(screen->width()) + "," + String(screen->height()) + "]" : String("null")) + ",\"talks\":" + (talks() ? "true" : "false") +
        ",\"wifi\":" + quoted(kept("wifi")) + ",\"state\":" + quoted(state) + ",\"why\":" + quoted(why) + ",\"said\":" + quoted(last) +
        ",\"name\":" + quoted(device ? device->name().c_str() : "") + "}");
@@ -504,7 +453,7 @@ void joined() {
 void begin_device() {
   const String about = kept("about");
   device = new chrysty::Product(about.length() ? about.c_str() : "A device");
-  chrysty_language(device->c(), "ready");
+  chrysty_language(device->c(), "ready/" KNOWS);
   device->log([](const std::string& words) {
     Serial.printf("chrysty: %s\n", words.c_str());
     std::lock_guard<std::mutex> one(talk);
@@ -549,8 +498,9 @@ void setup() {
     if (ready_made && M5.Display.width() > 0) screen = &M5.Display;
   }
   const Part* its = find("screen");
-  if (!screen && its && !trouble(its).length()) screen = wired(its);
-  if (!ready_made) pinMode(BUTTON, INPUT_PULLUP);
+  if (!screen && its && !trouble(its).length()) screen = wired(its), shares = on_two_wires(its);
+  for (const Part* part : parts) has_button &= std::find(std::begin(part->pins), std::end(part->pins), BUTTON) == std::end(part->pins);
+  if (!ready_made && has_button) pinMode(BUTTON, INPUT_PULLUP);
 
   WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) {
     const uint8_t reason = info.wifi_sta_disconnected.reason;
@@ -588,7 +538,7 @@ void loop() {
   // Its button: a talk begins, or is over. Held: it can be set up again.
   bool pressed = false;
   if (ready_made) M5.update(), pressed = M5.BtnA.isPressed() || M5.Touch.getDetail().isPressed();
-  else pressed = digitalRead(BUTTON) == LOW;
+  else pressed = has_button && digitalRead(BUTTON) == LOW;
   if (pressed && !was_pressed) pressed_at = millis(), was_held = false;
   if (pressed && !was_held && !open_until && millis() - pressed_at > HELD) was_held = true, memory.putBool("open", true), again = true;
   if (!pressed && was_pressed && !was_held && device) device->talk();

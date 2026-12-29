@@ -110,6 +110,31 @@ test('at something it tells, while the conditions hold', async () => {
   assert.deepEqual(ran, [], 'the door closing is not what it waits for');
   robot.happened('bell');
   await until(() => ran.length === 1);
+  // Each press counts, soon after the last one too; what bounces doesn't.
+  robot.happened('bell');
+  await wait(350);
+  assert.equal(ran.length, 1);
+  robot.happened('bell');
+  await until(() => ran.length === 2);
+});
+
+test('what a button starts doesn\'t start again while it goes on', async () => {
+  const robot = new Product('A robot', { log: null });
+  open.push(robot);
+  robot.can('wave', 'Wave', async () => { ran.push('wave'); await wait(800); }, { moves: false });
+  robot.tells('bell', 'Someone rang');
+  await robot.start({ studio: there.url });
+  there.send({ t: 'rules', rules: [{ id: 'bell', tells: 'bell', when: [], can: 'wave', args: {} }] });
+  await wait(300);
+  robot.happened('bell');
+  await until(() => ran.length === 1);
+  await wait(400);
+  robot.happened('bell');
+  assert.deepEqual(await there.next('ruled'), { t: 'ruled', id: 'bell', ok: true });
+  await wait(200);
+  assert.deepEqual(ran, ['wave'], 'a child that presses ten times doesn\'t let it wave for a minute');
+  robot.happened('bell');
+  await until(() => ran.length === 2);
 });
 
 test('never what a person must say yes to, nor what it can\'t read', async () => {

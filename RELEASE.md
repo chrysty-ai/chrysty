@@ -2,6 +2,19 @@
 
 One number for every kit: Python, TypeScript, C, C++ and Arduino. A change in one of them is a new version of all.
 
+## 1.0.1
+
+### In every language
+
+- A rule on something that your code tells starts each time, no longer once in five seconds: a lamp answers each press of its
+  button. It doesn't start while its last time still waits or goes on. Rules on what your code reads are as before.
+
+### Python
+
+- `chrysty pins`: the lights, motors, sensors, buttons and screens on the pins of a Raspberry Pi or a Jetson, with no code.
+  You say in the Studio what is wired to which pin, and it follows when you change it. `chrysty pins --pretend` tries it on any
+  computer, with nothing wired. `chrysty doctor` says what the pins need.
+
 ## 1.0.0
 
 The first version for everybody. A few lines connect what you built, and people talk to it.

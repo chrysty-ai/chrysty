@@ -704,7 +704,11 @@ export class Product {
     // Not in this program; or something a person must say yes to, each time: never by itself.
     if (!can || can.risky) return true;
     // What moves needs the line: without it, nobody could stop it.
-    if ((can.moves && !this.#welcomed) || Date.now() - rule.ranAt < LIMITS.ruleRestMs) return false;
+    if (can.moves && !this.#welcomed) return false;
+    // A value that goes up and down around its limit starts it not so often. What your code tells (a button that is pressed)
+    // starts it each time, only never while its last time isn't over.
+    if (rule.tells && [...this.#queue, this.#running].some((one) => one?.rule && one.id === rule.id)) return false;
+    if (Date.now() - rule.ranAt < (rule.tells ? LIMITS.toldRestMs : LIMITS.ruleRestMs)) return false;
     rule.ranAt = Date.now();
     this.#log(`by itself: ${rule.id}`);
     this.#ask(can, rule.args, { id: rule.id, rule: true, by: '' });

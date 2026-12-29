@@ -27,6 +27,17 @@ should start by itself, each time the device is switched on. For Windows there i
 
 On a Raspberry Pi take the 64-bit system: the 32-bit one has no [on-device detection](senses.md).
 
+**Lights, motors, sensors, buttons and screens on its pins need no code.** Put them on the table in **Design**, or write
+"A Raspberry Pi 5 with a lamp and a button" to the chat. Then the same line starts Chrysty's ready-made program for them. When
+you change the circuit, it follows. By hand, without that line:
+
+```bash
+pip install "chrysty>=1"
+chrysty pins --code YOUR-CODE
+```
+
+`chrysty pins --pretend` tries it on any computer, with nothing wired.
+
 Your own code goes into that program. Do you have one already? Install the kit beside it, and give the code from **By hand**
 to its first start:
 
@@ -55,12 +66,16 @@ to upload:
 | "The lamp is on pin 5" | "Switch the lamp on" |
 | "A servo on pin 18 opens the lid" | "Open the lid" |
 | "A button on pin 4" | It tells when somebody presses it |
+| "The button switches the lamp on, and off again" | Each press changes it over, with no internet too |
 | "A round screen, GC9A01: SCK 12, MOSI 11, DC 9, CS 10" | [The face you design](face.md) is on it |
 | "Microphone SCK 14, WS 15, SD 13. Amplifier BCLK 18, LRC 21, DIN 5" | You talk with it where it stands |
 
 A board of M5Stack brings its screen, its microphone and its loudspeaker: they work by themselves.
 
 **It moves to another Wi-Fi?** No cable needed. Hold its button for five seconds, and choose **Bluetooth** in the same window.
+
+**The program itself learns more?** Then the Playground says that your board has an older one. Plug it in once more, and it has
+the new one. What is wired to it stays as you said it.
 
 ### With a sketch of yours
 

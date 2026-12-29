@@ -50,7 +50,7 @@
 #ifndef CHRYSTY_H
 #define CHRYSTY_H
 
-#define CHRYSTY_VERSION "1.0.0"
+#define CHRYSTY_VERSION "1.0.1"
 
 #include <stddef.h>
 #include <stdint.h>

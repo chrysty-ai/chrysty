@@ -17,15 +17,16 @@ import re
 import urllib.parse
 
 FILE = "chrysty.toml"
-BRIDGES = ("pretend", "camera", "folder", "ble", "mqtt", "usb", "ros", "microduck", "mcp", "ha", "sim", "program")
+BRIDGES = ("pretend", "camera", "folder", "ble", "mqtt", "usb", "ros", "microduck", "mcp", "ha", "pins", "sim", "program")
 # Flags a check or a start gives itself: never kept in the file (a code works once; the line and the key are chosen
 # where it runs).
 PRIVATE_FLAGS = ("--code", "--line", "--key-file")
 # An address's password (http://user:password@…) never goes in the file either: these bridges read
 # it from this environment variable when the address has a user name and no password.
 PASSWORD_ENV = {"camera": "CAMERA_PASSWORD", "mqtt": "MQTT_PASSWORD"}
-# Bridges whose device says its own name: a board in its hello (usb), each simulated device (sim), the maker's program.
-NAMES_ITSELF = ("usb", "sim", "program")
+# Bridges whose device says its own name: a board in its hello (usb), each simulated device (sim), the maker's program; and
+# the parts on this computer's pins, which are named by their project in the Studio.
+NAMES_ITSELF = ("usb", "sim", "program", "pins")
 _ADDRESS_PASSWORD = re.compile(r"\b([A-Za-z][A-Za-z0-9+.-]*://)([^\s/?#@:]*):([^\s/?#@]*)@")
 
 
@@ -229,6 +230,6 @@ def command(config):
         return [sys.executable, "-m", "chrysty", "sim", *args]
     if config.get("name") and "--name" not in args and config["bridge"] not in NAMES_ITSELF:
         args += ["--name", config["name"]]
-    if config.get("about") and "--about" not in args and config.get("bridge") in ("ble", "camera", "folder", "mcp", "mqtt", "ros", "ha"):
+    if config.get("about") and "--about" not in args and config.get("bridge") in ("ble", "camera", "folder", "mcp", "mqtt", "ros", "ha", "pins"):
         args += ["--about", config["about"]]
     return [sys.executable, "-m", "chrysty", config["bridge"], *args]

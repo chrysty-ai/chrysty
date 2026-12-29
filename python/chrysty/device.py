@@ -73,7 +73,7 @@ from . import photos as ph
 from . import protocol as p
 from .ws import PATIENCE, PATIENCE_MOVING, PATIENCE_PHOTO, Closed, HandshakeError, WebSocket
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 LIB = f"python/{__version__}"
 DEFAULT_LINE = "https://line.chrysty.dev"
 
@@ -461,6 +461,7 @@ class Device:
         self.code = code or os.environ.get("CHRYSTY_CODE") or None
         self.name = name[:40]
         self.about = about[:200]
+        self.lib = LIB  # which program it is, for the line (pins.py says another one)
         self.line = (line or os.environ.get("CHRYSTY_LINE") or DEFAULT_LINE).rstrip("/")
         self.key_file = key_file or os.path.join(home(), f"{_slug(name)}.key")
         self.stop_after = (p.STOP_AFTER_MS / 1000) if stop_after is None else float(stop_after)
@@ -799,6 +800,10 @@ class Device:
             self._wake.notify_all()
         self._kick()
 
+    def again(self):
+        """What it can do has changed while it runs: it says hello anew, on a line that it opens at once."""
+        self._again_now = True
+
     def _kick(self):
         """Sends what waits now, from the caller's thread, rather than at the line thread's next look (up to 50 ms). The
         maker's own loop never waits for a slow connection: then, and for a photo, it is left to the line thread."""
@@ -1007,10 +1012,10 @@ class Device:
         opened = self._last_news
         last_ping = 0.0
         stopped_for_silence = False
-        self._waiting = False
+        self._waiting = self._again_now = False
         try:
             ws.send_text(json.dumps({
-                "t": "hello", "v": p.PROTOCOL_VERSION, "lib": LIB, "name": self.name, "about": self.about,
+                "t": "hello", "v": p.PROTOCOL_VERSION, "lib": self.lib, "name": self.name, "about": self.about,
                 "beat": p.PING_IDLE_MS, "moving": self._armed(),
                 "commands": [command.hello() for command in self._commands.values()],
                 "events": [
@@ -1029,6 +1034,9 @@ class Device:
         stop_at = max(0.0, self.stop_after - _STOP_EARLY)
         at_rest = opened  # the last moment it was seen at rest
         while not self._closed.is_set():
+            if self._again_now:
+                ws.close(1000, "again")
+                return self._welcomed
             now = time.monotonic()
             armed = self._armed()
             if not armed:
@@ -1221,7 +1229,7 @@ class Device:
         args = message.get("args") if isinstance(message.get("args"), dict) else {}
         limit = message.get("limit")
         if not isinstance(limit, int) or isinstance(limit, bool):
-            limit = self._commands[name].limit or self._limits.get("commandSeconds") or 30
+            limit = getattr(self._commands.get(name), "limit", None) or self._limits.get("commandSeconds") or 30
         seconds = max(1, min(p.COMMAND_SECONDS_MAX, int(limit)))
         item = {"id": command_id, "name": name, "args": args, "by": message.get("by"), "seconds": seconds}
         if name in self._beside:
@@ -1496,7 +1504,9 @@ class Device:
 
     def _do(self, item):
         """Runs it: what it gave, or why it didn't work."""
-        command = self._commands[item["name"]]
+        command = self._commands.get(item["name"])
+        if command is None:  # it was taken away while this one waited
+            return {"ok": False, "err": "unknown_command"}
         try:
             value = command.fn(**{k: v for k, v in item["args"].items() if k in command.args})
             return {"ok": True, "v": value if isinstance(value, (str, int, float, bool)) or value is None else str(value)}

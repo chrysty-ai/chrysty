@@ -185,7 +185,9 @@ itself, with the line or without it. The line sends all its rules after the welc
   yet makes none of them true. So go on looking at what it reads while the line is away.
 - **Without `tells`**, a rule runs once when its conditions turn true, and again only after they were false. One that came
   again unchanged goes on where it was. **With `tells`**, it runs each time the product tells this, while they are true.
-- **Five seconds** at least between two times of the same rule.
+- **Five seconds** at least between two times of the same rule: a value goes up and down around its limit. One with
+  `tells` rests 0.3 seconds, and doesn't start while its last time still waits or goes on: a lamp answers each press of
+  its button.
 - **It runs like something that was asked**: in its turn, within its time, and Stop stops it. Then say `ruled`, now or when
   the line is back.
 - **Never what is risky**: nobody is there to say yes. The line leaves those rules out, and so does the kit.

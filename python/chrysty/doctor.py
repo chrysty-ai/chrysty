@@ -115,6 +115,10 @@ def run_doctor(args, out=None):
             report.ok(f"{token_env} is set (not shown)")
         else:
             report.fix(f"{token_env} isn't set here: a long-lived token from your Home Assistant profile, in {token_env}")
+    if bridge == "pins" and "--pretend" not in bridge_args:
+        from .pins_linux import looks_at_pins
+        for fine, words in looks_at_pins():
+            (report.ok if fine else report.tip)(words)
     if bridge == "program":
         try:
             program = cfg.command(settings)
@@ -139,8 +143,15 @@ def run_doctor(args, out=None):
             keys = sorted(entry[:-4] for entry in (os.listdir(folder) if os.path.isdir(folder) else []) if entry.endswith(".key"))
             if keys:
                 report.tip(f"keys here: {', '.join(keys)} (chrysty doctor --name <one of them>)")
+    def key_of(name):
+        if bridge != "pins" or args.name:
+            return os.path.join(folder, f"{_slug(name)}.key")
+        from .pins import PROGRAM
+        from .product import key_file
+        return key_file(PROGRAM)
+
     for name in names:
-        key = os.path.join(folder, f"{_slug(name)}.key")
+        key = key_of(name)
         if os.path.exists(key):
             report.ok(f"{name} has its key ({key})")
         else:
@@ -159,7 +170,7 @@ def run_doctor(args, out=None):
             report.fix(f"can't reach its line at {line} ({why}): check this computer's internet, or CHRYSTY_LINE")
 
     for name in names:
-        path = journal_path(os.path.join(folder, f"{_slug(name)}.key"))
+        path = journal_path(key_of(name))
         lately = read_journal(path, args.lines)
         if lately:
             say(f"Lately, {name} ({path}):")

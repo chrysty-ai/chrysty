@@ -17,6 +17,7 @@ Bridges (each with --help):
     chrysty mqtt mqtt://192.168.1.10 --zigbee2mqtt                          a smart home's devices (MQTT)
     chrysty ha http://homeassistant.local:8123 --token-env HA_TOKEN         Home Assistant's lights, locks, sensors
     chrysty usb --port COM5                                                 a board plugged in by USB
+    chrysty pins --code K7Q-29F                                             the parts on a Raspberry Pi's or a Jetson's pins
     chrysty ros --name Rover --nav2 --place kitchen 2.5 1                   a ROS 2 robot (in its ROS 2 setup)
     chrysty microduck                                                       Pollen Robotics' Microduck (on the duck)
     chrysty mcp --url http://rover.local:8000/mcp --name Rover              a robot's own MCP server
@@ -30,7 +31,7 @@ import importlib
 import sys
 
 MODES = ("start", "check", "recipe", "find", "sim", "doctor", "senses",
-         "pretend", "camera", "folder", "ble", "mqtt", "ha", "usb", "ros", "microduck", "mcp", "live", "unit")
+         "pretend", "camera", "folder", "ble", "mqtt", "ha", "usb", "pins", "ros", "microduck", "mcp", "live", "unit")
 
 
 def main(argv=None):

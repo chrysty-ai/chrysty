@@ -48,7 +48,7 @@ from . import face as faces
 from . import own, terminal
 from . import protocol as p
 from .device import LIB, MANY, Device, LineRefused, PairError, _keep, _print, _read_text, _reset_with, ask_key, hints_of, home, kinds_of, open_url
-from .rules import REST, rules_from
+from .rules import REST, REST_TOLD, rules_from
 
 ONLINE = "https://intelligence.chrysty.dev"
 STUDIO = "http://127.0.0.1:4747"  # one on this computer
@@ -465,6 +465,7 @@ class _Body(Device):
         self._typed = None
         self.rules = []
         self.senses = self.face = None
+        self.on_rules = None  # who else hears what the line says about it: which parts hang on its pins (pins.py)
 
     @property
     def started(self):
@@ -496,7 +497,7 @@ class _Body(Device):
             try:
                 given = self.code or self._typed
                 line, code = (self._first_line, given) if given else ask_studio(self.studio, self.program, self.about)
-                answer = ask_key(line, code, self.name, self.about, studio=True)
+                answer = ask_key(line, code, self.name, self.about, self.lib, studio=True)
                 kept = {"line": line, "key": answer["key"]}
                 if answer.get("unit") and answer.get("claim"):
                     kept["claim"] = answer["claim"]
@@ -559,6 +560,8 @@ class _Body(Device):
             self.face.look(message["look"])
         if self.senses:
             self.senses.heard_from_line(message)
+        if self.on_rules:
+            self.on_rules(message)
 
     def _forget_rules(self):
         self._by_itself({})
@@ -634,7 +637,16 @@ class _Body(Device):
         if command is None or command.risky:
             return True
         # What moves needs the line: without it, nobody could stop it.
-        if (command.moves and not self.connected.is_set()) or time.monotonic() - rule.ran_at < REST:
+        if command.moves and not self.connected.is_set():
+            return False
+        # A value that goes up and down around its limit starts it not so often. What your code tells (a button that is
+        # pressed) starts it each time, only never while its last time isn't over.
+        if rule.tells:
+            with self._wake:
+                now = [*self._queue, *([self._running] if self._running else [])]
+            if any(one.get("rule") and one["id"] == rule.id for one in now):
+                return False
+        if time.monotonic() - rule.ran_at < (REST_TOLD if rule.tells else REST):
             return False
         rule.ran_at = time.monotonic()
         self._log(f"by itself: {rule.id}")

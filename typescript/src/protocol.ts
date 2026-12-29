@@ -2,12 +2,12 @@
 
 export const VERSION = 1;
 export const SUBPROTOCOL = 'chrysty.v1';
-export const LIB = 'typescript/1.0.0';
+export const LIB = 'typescript/1.0.1';
 
 export const LIMITS = {
   cans: 50, canAbout: 300, args: 8, canSeconds: 600, values: 100, valueText: 60,
   reads: 32, readsPerMessage: 20, readAbout: 200, readText: 120, unit: 16,
-  events: 30, eventBytes: 2_048, eventsKept: 100, messagesPerSecond: 20, rules: 30, ruleRestMs: 5_000,
+  events: 30, eventBytes: 2_048, eventsKept: 100, messagesPerSecond: 20, rules: 30, ruleRestMs: 5_000, toldRestMs: 300,
   helloMs: 10_000, stopAfterMs: 2_000, pingMovingMs: 500, pingIdleMs: 5_000, photoBytes: 524_288,
 } as const;
 
