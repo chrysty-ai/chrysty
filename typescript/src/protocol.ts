@@ -2,7 +2,7 @@
 
 export const VERSION = 1;
 export const SUBPROTOCOL = 'chrysty.v1';
-export const LIB = 'typescript/1.0.1';
+export const LIB = 'typescript/1.0.2';
 
 export const LIMITS = {
   cans: 50, canAbout: 300, args: 8, canSeconds: 600, values: 100, valueText: 60,

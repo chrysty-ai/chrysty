@@ -923,6 +923,30 @@ class FakeKernel:
             ctypes.memmove(its.rx_buf, self.answers(sent), its.len)
 
 
+class LateClock:
+    """A clock for a program whose turn comes too late after each sleep."""
+
+    def __init__(self, late):
+        self.now, self._late = 0.0, late
+
+    def monotonic(self):
+        self.now += 0.000002
+        return self.now
+
+    def sleep(self, long):
+        self.now += long + self._late
+
+
+def shone(told):
+    """Of (when, on or off): how long it was on each time, and how long off."""
+    pulses = [(down[0] - up[0], again[0] - down[0]) for up, down, again in zip(told, told[1:], told[2:]) if up[1] and not down[1] and again[1]]
+    return [on for on, _ in pulses], [off for _, off in pulses]
+
+
+def share_of(on, off):
+    return sum(on) / (sum(on) + sum(off))
+
+
 class LinuxTest(PinsTest):
     def board(self, kernel=None):
         self.kernel = kernel or FakeKernel()
@@ -1080,12 +1104,61 @@ class LinuxTest(PinsTest):
         times = []
         kernel.happens.append(lambda line, level: times.append((time.perf_counter(), level)))
         board.duty(5, 102)
-        self.until(lambda: len(times) > 40)
-        on = sorted(b[0] - a[0] for a, b in zip(times, times[1:]) if a[1] and not b[1])
+        self.until(lambda: len(times) > 60)
         if time.get_clock_info("monotonic").resolution < 0.001:  # Windows counts in steps of 16 ms before Python 3.13. Pins are on Linux
-            self.assertAlmostEqual(on[len(on) // 2], 0.004, delta=0.002, msg="40 % of a hundredth of a second")
+            on, off = (sorted(each) for each in shone(times))  # the middle one: this computer has other work too
+            self.assertGreater(on[0], 0.0035, "40 % of a hundredth of a second, never less")
+            self.assertAlmostEqual(share_of(on[len(on) // 2:][:1], off[len(off) // 2:][:1]), 0.4, delta=0.1)
         board.free(fan)
         self.assertIs(kernel.lines[5], False)
+
+    def test_a_light_stays_as_bright_on_a_busy_computer(self):
+        def lit(share, late):
+            """Two seconds of it, when each sleep ends so much too late."""
+            clock, told = LateClock(late), []
+
+            def out(on):
+                told.append((clock.now, on))
+                timed._over = clock.now > 2
+
+            with mock.patch.object(linux, "time", clock):
+                timed = linux._Timed(lambda on: None)
+                timed._out = out
+                timed.gives(1000, share)
+                timed._thread.join(10)
+                self.assertFalse(timed._thread.is_alive())
+            return shone(told)
+
+        for late in (0, 0.001, 0.003, 0.005, 0.008):
+            for share in (0.1, 0.4, 0.8):
+                on, off = lit(share, late)
+                said = f"{share:.0%}, {late} s late: {share_of(on, off):.1%}, lit {min(on)} s at least, dark {max(off)} s at most"
+                self.assertGreater(min(on), share / 100 - 0.00001, f"never cut short: {said}")
+                self.assertLess(max(off), 0.03, f"it doesn't blink: {said}")
+                self.assertAlmostEqual(share_of(on, off), share, delta=0.01, msg=said)
+
+    def test_after_a_hold_up_it_does_not_hurry(self):
+        def after(hertz, share, held):
+            clock, told = LateClock(0), []
+
+            def out(on):
+                told.append((clock.now, on))
+                if len(told) == held:
+                    clock.now += 0.5  # the computer did something else
+                timed._over = len(told) > 100
+
+            with mock.patch.object(linux, "time", clock):
+                timed = linux._Timed(lambda on: None)
+                timed._out = out
+                timed.gives(hertz, share)
+                timed._thread.join(10)
+            return [one for one in told if one[0] > told[held][0]]
+
+        for held in (40, 41):  # while it is on, and while it is off
+            on, off = shone(after(50, 0.075, held))
+            self.assertAlmostEqual(max(on), 0.0015, delta=0.00002, msg="the pulse of a servo")
+            self.assertGreater(min(off), 0.0099, "two pulses never look like one long one")
+            self.assertAlmostEqual(share_of(*shone(after(1000, 0.4, held)[8:])), 0.4, delta=0.01, msg="a light: after four pulses it is as before")
 
     def until(self, look, seconds=3):
         end = time.monotonic() + seconds

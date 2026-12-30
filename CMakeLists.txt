@@ -3,7 +3,7 @@
 #   add_subdirectory(chrysty)
 #   target_link_libraries(robot PRIVATE chrysty)
 cmake_minimum_required(VERSION 3.10)
-project(chrysty VERSION 1.0.1 LANGUAGES C)
+project(chrysty VERSION 1.0.2 LANGUAGES C)
 
 find_package(Threads REQUIRED)
 add_library(chrysty STATIC src/chrysty.c)

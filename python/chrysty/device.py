@@ -73,7 +73,7 @@ from . import photos as ph
 from . import protocol as p
 from .ws import PATIENCE, PATIENCE_MOVING, PATIENCE_PHOTO, Closed, HandshakeError, WebSocket
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 LIB = f"python/{__version__}"
 DEFAULT_LINE = "https://line.chrysty.dev"
 

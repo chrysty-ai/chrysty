@@ -102,7 +102,7 @@ describe('C and C++', { concurrency: 4 }, () => {
     const robot = start();
     const hello = await there.next('hello');
     await robot.says('chrysty: connected as Nora');
-    assert.deepEqual([hello.lib, hello.about], ['cpp/1.0.1', 'A home robot with wheels']);
+    assert.deepEqual([hello.lib, hello.about], ['cpp/1.0.2', 'A home robot with wheels']);
     assert.deepEqual(JSON.parse(readFileSync(keys()[0], 'utf8')), { line: there.url, key: KEY });
     await robot.kill();
     start();

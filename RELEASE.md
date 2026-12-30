@@ -2,6 +2,18 @@
 
 One number for every kit: Python, TypeScript, C, C++ and Arduino. A change in one of them is a new version of all.
 
+## 1.0.2
+
+### Python
+
+- `chrysty pins`, where a program times a light itself (a Raspberry Pi without the package `lgpio`, a Jetson's pin without PWM):
+  on a busy computer the light stays as bright as you said. Before, one at 40 % could go dark, or all the way on. A servo's
+  pulse is never cut short any more.
+
+### TypeScript, C, C++ and Arduino
+
+- The same as 1.0.1, with the new number.
+
 ## 1.0.1
 
 ### In every language

@@ -684,7 +684,9 @@ class _Lgpio:
 
 
 class _Timed:
-    """Timed here, by a thread: good enough for a light or a motor, shaky for a servo."""
+    """Timed here, by a thread: good enough for a light or a motor, shaky for a servo. On a busy computer its turn comes some
+    thousandths of a second late, each time. So a pulse counts from when it really began, and is never cut short to catch up:
+    a light at 40 % would be dark then, or all the way on. What it lit too long, it is dark longer, and the other way round."""
 
     def __init__(self, out):
         self._out, self._hertz, self._share, self._over = out, 50, 0.0, False
@@ -698,7 +700,7 @@ class _Timed:
             self._change.notify_all()
 
     def _run(self):
-        steady, next_one = None, time.monotonic()
+        steady, owed, early = None, 0.0, 0.00025  # owed: by how much its dark times were too long until now
         while not self._over:
             long, share = 1 / self._hertz, self._share
             if share <= 0 or share >= 1:
@@ -708,21 +710,29 @@ class _Timed:
                 with self._change:
                     if self._share == share and not self._over:
                         self._change.wait(1.0)
-                next_one = time.monotonic()
+                owed = 0.0
                 continue
             steady = None
             self._out(True)
-            self._until(next_one + long * share)
+            up = time.monotonic()
+            self._until(up + long * share, early)
             self._out(False)
-            next_one += long
-            self._until(next_one)
-            next_one = max(next_one, time.monotonic() - long)  # held up: it doesn't hurry after what it missed
+            down = time.monotonic()
+            wanted = (down - up) * (1 / share - 1) - owed
+            gap = 0 if self._hertz > 50 else long / 2  # a servo reads each pulse: two never run together
+            dark = min(max(wanted, gap), 2 * long)  # longer, and it blinks: the rest comes with the next ones
+            self._until(down + dark)
+            was = time.monotonic() - down
+            owed = min(max(was - wanted, -4 * long), 2 * long)  # held up: it doesn't hurry after what it missed
+            if dark > 0:
+                early = min(max(0.00025, was - dark, 0.9 * early), 0.002)
 
-    def _until(self, when):
-        """The last quarter of a thousandth of a second is counted, not slept: a sleep ends too late by some of it."""
+    def _until(self, when, early=0.00025):
+        """The last quarter of a thousandth of a second is counted, not slept: a sleep ends too late by some of it. On a busy
+        computer by more: then up to two thousandths of a pulse are counted, and a weak light and a servo stay right."""
         left = when - time.monotonic()
-        if left > 0.0003:
-            time.sleep(left - 0.00025)
+        if left > early + 0.00005:
+            time.sleep(left - early)
         while time.monotonic() < when:
             pass
 
